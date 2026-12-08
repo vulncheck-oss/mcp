@@ -12,7 +12,7 @@ import (
 type Client interface {
 	// V3 Endpoints
 	ListC2Tags(ctx context.Context) (string, error)
-	ListIndices(ctx context.Context) ([]Entry, error)
+	ListIndices(ctx context.Context, view string) ([]Entry, error)
 	ListBackups(ctx context.Context) ([]Entry, error)
 	ListC2Hostnames(ctx context.Context) (string, error)
 	SearchIndex(ctx context.Context, q SearchIndexQuery) (*IndexQueryResult, error)

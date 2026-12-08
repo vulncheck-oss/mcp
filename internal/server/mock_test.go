@@ -8,7 +8,7 @@ import (
 )
 
 type mockClient struct {
-	listIndicesFn         func(ctx context.Context) ([]client.Entry, error)
+	listIndicesFn         func(ctx context.Context, view string) ([]client.Entry, error)
 	listBackupsFn         func(ctx context.Context) ([]client.Entry, error)
 	getBackupFn           func(ctx context.Context, index string) (*client.GetBackupResult, error)
 	searchIndexFn         func(ctx context.Context, q client.SearchIndexQuery) (*client.IndexQueryResult, error)
@@ -34,8 +34,8 @@ type mockClient struct {
 	searchNVDSourcesFn    func(ctx context.Context, q client.NVDSourcesQuery) (*client.NVDResult[vulncheck.NvdsourceNvdSource], error)
 }
 
-func (m *mockClient) ListIndices(ctx context.Context) ([]client.Entry, error) {
-	return m.listIndicesFn(ctx)
+func (m *mockClient) ListIndices(ctx context.Context, view string) ([]client.Entry, error) {
+	return m.listIndicesFn(ctx, view)
 }
 
 func (m *mockClient) ListBackups(ctx context.Context) ([]client.Entry, error) {
