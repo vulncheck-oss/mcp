@@ -14,7 +14,8 @@ var ListIndicesTool = &mcp.Tool{
 	Name:  "list_indices",
 	Title: "List Indices",
 	Description: "List VulnCheck index names. Call this first to discover which index names exist. " +
-		"Returns names only unless a search narrows the set, since the full catalogue is large; descriptions can be requested explicitly. " +
+		"Returns names only unless a search narrows the set, since the full catalogue is large; titles can be requested explicitly. " +
+		"view=full adds each index's description (what one record is, where the data comes from, what is in it), to tell similar indices apart. " +
 		"Use describe_index to find out which filters an index accepts and which tool to query it with.",
 	Annotations: &mcp.ToolAnnotations{
 		ReadOnlyHint: true,
@@ -22,8 +23,9 @@ var ListIndicesTool = &mcp.Tool{
 }
 
 type listIndicesArgs struct {
-	Search             string `json:"search,omitempty"              jsonschema:"Optional filter — return only indices whose name or description contains this string (case-insensitive)"`
-	IncludeDescription *bool  `json:"include_description,omitempty" jsonschema:"Include each index's description. Omitted by default because the full catalogue is large, and included automatically when search narrows it. Set true to force, false to suppress"`
+	Search       string `json:"search,omitempty"        jsonschema:"Optional filter — return only indices whose name or title contains this string (case-insensitive)"`
+	IncludeTitle *bool  `json:"include_title,omitempty" jsonschema:"Include each index's short title. Omitted by default because the full catalogue is large, and included automatically when search narrows it. Set true to force, false to suppress"`
+	View         string `json:"view,omitempty"          jsonschema:"The API's view parameter: basic (the default) or full. full adds description, each index's prose description (what one record is, where the data comes from, what is in it). Much larger response; prefer search to narrow first"`
 }
 
 type listEntriesResult struct {
@@ -37,33 +39,34 @@ func registerListIndices(srv *mcp.Server, vc client.Client) {
 
 func MakeListIndicesHandler(vc client.Client) mcp.ToolHandlerFor[listIndicesArgs, any] {
 	return func(ctx context.Context, _ *mcp.CallToolRequest, args listIndicesArgs) (*mcp.CallToolResult, any, error) {
-		entries, err := vc.ListIndices(ctx)
+		entries, err := vc.ListIndices(ctx, args.View)
 		if err != nil {
-			return nil, nil, fmt.Errorf("listing indices: %w", err)
+			return nil, nil, err // the client's error already says what failed
 		}
 
-		// Descriptions are the bulk of this response. A search narrows the set enough
-		// that they are worth including, so the default follows the caller's intent
-		// rather than making them ask twice.
-		withDescription := args.Search != ""
-		if args.IncludeDescription != nil {
-			withDescription = *args.IncludeDescription
+		// Titles are most of a basic response. A search narrows the set enough that
+		// they are worth including, so the default follows the caller's intent rather
+		// than making them ask twice. Descriptions come only with view=full, which is
+		// itself the request for them.
+		withTitle := args.Search != ""
+		if args.IncludeTitle != nil {
+			withTitle = *args.IncludeTitle
 		}
 
 		if args.Search != "" {
 			q := strings.ToLower(args.Search)
 			filtered := entries[:0]
 			for _, e := range entries {
-				if strings.Contains(strings.ToLower(e.Name), q) || strings.Contains(strings.ToLower(e.Description), q) {
+				if strings.Contains(strings.ToLower(e.Name), q) || strings.Contains(strings.ToLower(e.Title), q) {
 					filtered = append(filtered, e)
 				}
 			}
 			entries = filtered
 		}
 
-		if !withDescription {
+		if !withTitle {
 			for i := range entries {
-				entries[i].Description = ""
+				entries[i].Title = ""
 			}
 		}
 
