@@ -220,16 +220,16 @@ func TestListIndices_View(t *testing.T) {
 		assert.Empty(t, gotView)
 	})
 
-	t.Run("rejects a view the API does not accept", func(t *testing.T) {
-		called := false
+	t.Run("passes any view to the API, which validates it", func(t *testing.T) {
+		var gotView string
 		vc := &mockClient{
-			listIndicesFn: func(_ context.Context, _ string) ([]client.Entry, error) {
-				called = true
-				return nil, nil
+			listIndicesFn: func(_ context.Context, view string) ([]client.Entry, error) {
+				gotView = view
+				return nil, errors.New(`listing indices: HTTP 400: {"error":true,"errors":["invalid view \"Full\""]}`)
 			},
 		}
 		_, _, err := MakeListIndicesHandler(vc)(context.Background(), nil, listIndicesArgs{View: "Full"})
-		require.ErrorContains(t, err, `invalid view "Full"`)
-		assert.False(t, called)
+		assert.Equal(t, "Full", gotView)
+		require.ErrorContains(t, err, `invalid view \"Full\"`, "the API's 400 reaches the caller")
 	})
 }

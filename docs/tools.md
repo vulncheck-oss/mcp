@@ -28,8 +28,8 @@ rather than API records, so it bounds itself and stays outside the byte budget b
 `v4_list_advisories`, `v4_list_advisory_backups` — return `{data, total}` with no `returned`
 or `notes`, and are not size-bounded. `list_c2_hostnames` and `list_c2_tags` are further out
 still: they return raw newline-delimited text, so they carry no envelope and no size bound at
-all. `list_backups` is the one to know about: it returns all 516 backups with descriptions,
-about 62 KB, with no way to ask for names only. Tracked separately from the envelope work.
+all. `list_backups` is the one to know about: it returns every backup with its title, about
+60 KB, with no way to ask for names only (and far more with `view=full`). Tracked separately from the envelope work.
 
 Tools add fields of their own where they have something only they can report — `index` names
 the index a product tool chose on your behalf, `vendors_tried` records the capitalisations
@@ -159,7 +159,7 @@ Your MCP client lists the available arguments for each tool; the summaries below
 
 | Tool | Description |
 |------|-------------|
-| `list_backups` | List all VulnCheck index backups. Call this first to discover which index names can be passed to `get_backup`. Accepts an optional `search` parameter to filter by name or description. |
+| `list_backups` | List all VulnCheck index backups, each with its name and title. Call this first to discover which index names can be passed to `get_backup`. Accepts an optional `search` parameter to filter by name or title. `view=full` adds each backup's `description`. |
 | `get_backup` | Return all backup links for a given index. |
 
 ## Documentation
@@ -209,9 +209,9 @@ enrichment. Date filters are ISO-8601, need both ends, and span at most 120 days
 | Tool | Description |
 |------|-------------|
 | `list_recent_advisories` | Summarise which advisories were published or updated over a time window — the answer to "what changed recently". Returns a compact digest of identity, provenance and timing rather than full records, so a page costs a fraction of the underlying data. Defaults to the last 24 hours; optionally scoped to one feed, vendor or product. Reports which feeds the page came from, and flags when a single feed dominates it. Follow up with `v4_search_advisory` and a `cve_id` for a record in full. |
-| `v4_list_advisories` | List all available VulnCheck advisory feeds. Call this first to discover which advisory names can be passed to `v4_search_advisory`. |
+| `v4_list_advisories` | List all available VulnCheck advisory feeds, each with its name and title. Call this first to discover which advisory names can be passed to `v4_search_advisory`. `view=full` adds each feed's `description`. A feed only v4 serves has no title or description yet. |
 | `v4_search_advisory` | Search VulnCheck v4 advisory feeds. Filter by advisory name, CVE ID, vendor, product, version, CPE, PURL, and more. This is the tool that finds advisories carrying no CPE data, such as GHSA records for npm, PyPI and Go software — prefer it over the CPE tools for package-ecosystem products. Vendor and product are matched exactly and case-sensitively against the CNA-published strings; alternative capitalisations are retried automatically and an unmatchable product filter is dropped, with both explained in notes. |
-| `v4_list_advisory_backups` | List all VulnCheck v4 advisory backup feeds and their availability. Call this first to discover which feed names can be passed to `v4_get_advisory_backup`. |
+| `v4_list_advisory_backups` | List all VulnCheck v4 advisory backup feeds, each with its name, title and availability. Call this first to discover which feed names can be passed to `v4_get_advisory_backup`. `view=full` adds each feed's `description`. |
 | `v4_get_advisory_backup` | Return pre-signed download URLs for a VulnCheck v4 advisory feed backup. |
 
 ## Threat Intel
