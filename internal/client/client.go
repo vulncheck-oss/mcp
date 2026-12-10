@@ -12,8 +12,8 @@ import (
 type Client interface {
 	// V3 Endpoints
 	ListC2Tags(ctx context.Context) (string, error)
-	ListIndices(ctx context.Context) ([]Entry, error)
-	ListBackups(ctx context.Context) ([]Entry, error)
+	ListIndices(ctx context.Context, view string) ([]Entry, error)
+	ListBackups(ctx context.Context, view string) ([]Entry, error)
 	ListC2Hostnames(ctx context.Context) (string, error)
 	SearchIndex(ctx context.Context, q SearchIndexQuery) (*IndexQueryResult, error)
 	DescribeIndex(ctx context.Context, index string) (*IndexDescription, error)
@@ -27,9 +27,9 @@ type Client interface {
 	SearchDocs(ctx context.Context) (string, error)
 	GetDoc(ctx context.Context, docURL string) (string, error)
 	// V4 Endpoints
-	ListAdvisories(ctx context.Context) ([]Entry, error)
+	ListAdvisories(ctx context.Context, view string) ([]Entry, error)
 	SearchAdvisory(ctx context.Context, q SearchAdvisoryQuery) (*SearchAdvisoryResult, error)
-	ListAdvisoryBackups(ctx context.Context) ([]vulncheck.BackupFeedItem, error)
+	ListAdvisoryBackups(ctx context.Context, view string) ([]AdvisoryBackupEntry, error)
 	GetAdvisoryBackup(ctx context.Context, name string) (*vulncheck.BackupBackupResponse, error)
 	// NVD API 2.0 compatible endpoints (/rest/json)
 	SearchNVDCVEs(ctx context.Context, q NVDCVEsQuery) (*NVDResult[vulncheck.NvdcvesNvdCveExtended], error)

@@ -5,31 +5,23 @@ import (
 	"fmt"
 )
 
-// Entry is a named item returned by list operations (indices, backups, advisories).
+// Entry is a named item returned by the catalogue listings (indices, backups, advisory feeds).
 type Entry struct {
-	Name        string `json:"name"`
+	Name string `json:"name"`
+	// Title is the entry's short human-readable title. The v4 listings leave it out for a
+	// feed only v4 serves.
+	Title string `json:"title,omitempty"`
+	// Description is the entry's prose description, only with view=full.
 	Description string `json:"description,omitempty"`
 }
 
-func (c *VulncheckClient) ListIndices(ctx context.Context) ([]Entry, error) {
-	resp, httpResp, err := c.sdk.EndpointsAPI.IndexGet(c.authContext(ctx)).Execute()
-	if httpResp != nil {
-		defer httpResp.Body.Close()
-	}
+// ListIndices lists the indices the token can read (GET /v3/index), with view passed
+// through as the API's view parameter. With view=full Description is each index's
+// prose description.
+func (c *VulncheckClient) ListIndices(ctx context.Context, view string) ([]Entry, error) {
+	entries, err := c.listEntries(ctx, "/v3/index", view)
 	if err != nil {
 		return nil, fmt.Errorf("listing indices: %w", err)
-	}
-
-	entries := make([]Entry, 0, len(resp.Data))
-	for _, p := range resp.Data {
-		e := Entry{}
-		if p.Name != nil {
-			e.Name = *p.Name
-		}
-		if p.Description != nil {
-			e.Description = *p.Description
-		}
-		entries = append(entries, e)
 	}
 	return entries, nil
 }

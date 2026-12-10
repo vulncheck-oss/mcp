@@ -8,8 +8,8 @@ import (
 )
 
 type mockClient struct {
-	listIndicesFn         func(ctx context.Context) ([]client.Entry, error)
-	listBackupsFn         func(ctx context.Context) ([]client.Entry, error)
+	listIndicesFn         func(ctx context.Context, view string) ([]client.Entry, error)
+	listBackupsFn         func(ctx context.Context, view string) ([]client.Entry, error)
 	getBackupFn           func(ctx context.Context, index string) (*client.GetBackupResult, error)
 	searchIndexFn         func(ctx context.Context, q client.SearchIndexQuery) (*client.IndexQueryResult, error)
 	describeIndexFn       func(ctx context.Context, index string) (*client.IndexDescription, error)
@@ -20,9 +20,9 @@ type mockClient struct {
 	getRulesFn            func(ctx context.Context, ruleType string) (string, error)
 	listC2TagsFn          func(ctx context.Context) (string, error)
 	listC2HostnamesFn     func(ctx context.Context) (string, error)
-	listAdvisoriesFn      func(ctx context.Context) ([]client.Entry, error)
+	listAdvisoriesFn      func(ctx context.Context, view string) ([]client.Entry, error)
 	searchAdvisoryFn      func(ctx context.Context, q client.SearchAdvisoryQuery) (*client.SearchAdvisoryResult, error)
-	listAdvisoryBackupsFn func(ctx context.Context) ([]vulncheck.BackupFeedItem, error)
+	listAdvisoryBackupsFn func(ctx context.Context, view string) ([]client.AdvisoryBackupEntry, error)
 	getAdvisoryBackupFn   func(ctx context.Context, name string) (*vulncheck.BackupBackupResponse, error)
 	searchCVEFn           func(ctx context.Context, q client.SearchCVEQuery) (*client.SearchCVEResult, error)
 	searchDocsFn          func(ctx context.Context) (string, error)
@@ -34,12 +34,12 @@ type mockClient struct {
 	searchNVDSourcesFn    func(ctx context.Context, q client.NVDSourcesQuery) (*client.NVDResult[vulncheck.NvdsourceNvdSource], error)
 }
 
-func (m *mockClient) ListIndices(ctx context.Context) ([]client.Entry, error) {
-	return m.listIndicesFn(ctx)
+func (m *mockClient) ListIndices(ctx context.Context, view string) ([]client.Entry, error) {
+	return m.listIndicesFn(ctx, view)
 }
 
-func (m *mockClient) ListBackups(ctx context.Context) ([]client.Entry, error) {
-	return m.listBackupsFn(ctx)
+func (m *mockClient) ListBackups(ctx context.Context, view string) ([]client.Entry, error) {
+	return m.listBackupsFn(ctx, view)
 }
 
 func (m *mockClient) GetBackup(ctx context.Context, index string) (*client.GetBackupResult, error) {
@@ -82,16 +82,16 @@ func (m *mockClient) ListC2Hostnames(ctx context.Context) (string, error) {
 	return m.listC2HostnamesFn(ctx)
 }
 
-func (m *mockClient) ListAdvisories(ctx context.Context) ([]client.Entry, error) {
-	return m.listAdvisoriesFn(ctx)
+func (m *mockClient) ListAdvisories(ctx context.Context, view string) ([]client.Entry, error) {
+	return m.listAdvisoriesFn(ctx, view)
 }
 
 func (m *mockClient) SearchAdvisory(ctx context.Context, q client.SearchAdvisoryQuery) (*client.SearchAdvisoryResult, error) {
 	return m.searchAdvisoryFn(ctx, q)
 }
 
-func (m *mockClient) ListAdvisoryBackups(ctx context.Context) ([]vulncheck.BackupFeedItem, error) {
-	return m.listAdvisoryBackupsFn(ctx)
+func (m *mockClient) ListAdvisoryBackups(ctx context.Context, view string) ([]client.AdvisoryBackupEntry, error) {
+	return m.listAdvisoryBackupsFn(ctx, view)
 }
 
 func (m *mockClient) GetAdvisoryBackup(ctx context.Context, name string) (*vulncheck.BackupBackupResponse, error) {

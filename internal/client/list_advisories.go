@@ -5,25 +5,13 @@ import (
 	"fmt"
 )
 
-func (c *VulncheckClient) ListAdvisories(ctx context.Context) ([]Entry, error) {
-	resp, httpResp, err := c.sdk.AdvisoryAPI.V4ListAdvisoryFeeds(c.authContext(ctx)).Execute()
-	if httpResp != nil {
-		defer httpResp.Body.Close()
-	}
+// ListAdvisories lists the v4 advisory feeds (GET /v4/advisory/list), with view passed
+// through as the API's view parameter. With view=full Description is each feed's prose
+// description.
+func (c *VulncheckClient) ListAdvisories(ctx context.Context, view string) ([]Entry, error) {
+	entries, err := c.listEntries(ctx, "/v4/advisory/list", view)
 	if err != nil {
 		return nil, fmt.Errorf("listing advisories: %w", err)
-	}
-
-	entries := make([]Entry, 0, len(resp.Data))
-	for _, item := range resp.Data {
-		e := Entry{}
-		if item.Name != nil {
-			e.Name = *item.Name
-		}
-		if item.Description != nil {
-			e.Description = *item.Description
-		}
-		entries = append(entries, e)
 	}
 	return entries, nil
 }

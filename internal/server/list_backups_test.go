@@ -23,10 +23,10 @@ func TestMakeListBackupsHandler(t *testing.T) {
 		wantNames  []string
 	}{
 		{
-			name: "returns index names and descriptions",
+			name: "returns index names and titles",
 			clientResp: []client.Entry{
-				{Name: "vulncheck-nvd2", Description: "NVD CVE data"},
-				{Name: "initial-access", Description: "Initial access exploits"},
+				{Name: "vulncheck-nvd2", Title: "NVD CVE data"},
+				{Name: "initial-access", Title: "Initial access exploits"},
 			},
 			wantTotal: 2,
 			wantNames: []string{"vulncheck-nvd2", "initial-access"},
@@ -45,18 +45,18 @@ func TestMakeListBackupsHandler(t *testing.T) {
 			name: "search filters by name",
 			args: listBackupsArgs{Search: "nvd"},
 			clientResp: []client.Entry{
-				{Name: "vulncheck-nvd2", Description: "NVD CVE data"},
-				{Name: "initial-access", Description: "Initial access exploits"},
+				{Name: "vulncheck-nvd2", Title: "NVD CVE data"},
+				{Name: "initial-access", Title: "Initial access exploits"},
 			},
 			wantTotal: 1,
 			wantNames: []string{"vulncheck-nvd2"},
 		},
 		{
-			name: "search filters by description case-insensitively",
+			name: "search filters by title case-insensitively",
 			args: listBackupsArgs{Search: "INITIAL"},
 			clientResp: []client.Entry{
-				{Name: "vulncheck-nvd2", Description: "NVD CVE data"},
-				{Name: "initial-access", Description: "Initial access exploits"},
+				{Name: "vulncheck-nvd2", Title: "NVD CVE data"},
+				{Name: "initial-access", Title: "Initial access exploits"},
 			},
 			wantTotal: 1,
 			wantNames: []string{"initial-access"},
@@ -65,15 +65,15 @@ func TestMakeListBackupsHandler(t *testing.T) {
 			name: "search with no match returns empty",
 			args: listBackupsArgs{Search: "nonexistent"},
 			clientResp: []client.Entry{
-				{Name: "vulncheck-nvd2", Description: "NVD CVE data"},
+				{Name: "vulncheck-nvd2", Title: "NVD CVE data"},
 			},
 			wantTotal: 0,
 		},
 		{
 			name: "empty search returns all entries",
 			clientResp: []client.Entry{
-				{Name: "vulncheck-nvd2", Description: "NVD CVE data"},
-				{Name: "initial-access", Description: "Initial access exploits"},
+				{Name: "vulncheck-nvd2", Title: "NVD CVE data"},
+				{Name: "initial-access", Title: "Initial access exploits"},
 			},
 			wantTotal: 2,
 			wantNames: []string{"vulncheck-nvd2", "initial-access"},
@@ -83,7 +83,7 @@ func TestMakeListBackupsHandler(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mock := &mockClient{
-				listBackupsFn: func(_ context.Context) ([]client.Entry, error) {
+				listBackupsFn: func(_ context.Context, _ string) ([]client.Entry, error) {
 					return tt.clientResp, tt.clientErr
 				},
 			}
@@ -111,4 +111,28 @@ func TestMakeListBackupsHandler(t *testing.T) {
 			}
 		})
 	}
+}
+
+// view goes to the API as given, and a search still matches the title with view=full.
+func TestListBackups_View(t *testing.T) {
+	var gotView string
+	vc := &mockClient{
+		listBackupsFn: func(_ context.Context, view string) ([]client.Entry, error) {
+			gotView = view
+			return []client.Entry{
+				{Name: "a10", Title: "A10 Networks Security Advisories", Description: "Each record is one A10 advisory."},
+				{Name: "abb", Title: "ABB Vulnerabilities", Description: "Each record is one ABB advisory."},
+			}, nil
+		},
+	}
+
+	res, _, err := MakeListBackupsHandler(vc)(context.Background(), nil, listBackupsArgs{View: "full", Search: "networks"})
+	require.NoError(t, err)
+	assert.Equal(t, "full", gotView)
+
+	var got listEntriesResult
+	require.NoError(t, json.Unmarshal([]byte(res.Content[0].(*mcp.TextContent).Text), &got))
+	require.Len(t, got.Data, 1)
+	assert.Equal(t, "a10", got.Data[0].Name)
+	assert.Equal(t, "Each record is one A10 advisory.", got.Data[0].Description)
 }
