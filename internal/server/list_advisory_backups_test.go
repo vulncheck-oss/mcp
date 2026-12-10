@@ -9,16 +9,13 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	vulncheck "github.com/vulncheck-oss/sdk-go-v2/v2"
+	"github.com/vulncheck-oss/mcp/internal/client"
 )
 
 func TestMakeListAdvisoryBackupsHandler(t *testing.T) {
-	name := "ghsa"
-	available := true
-
 	tests := []struct {
 		name       string
-		clientResp []vulncheck.BackupFeedItem
+		clientResp []client.AdvisoryBackupEntry
 		clientErr  error
 		wantErr    bool
 		wantTotal  int
@@ -26,15 +23,15 @@ func TestMakeListAdvisoryBackupsHandler(t *testing.T) {
 	}{
 		{
 			name: "returns feeds with availability",
-			clientResp: []vulncheck.BackupFeedItem{
-				{Name: &name, Available: &available},
+			clientResp: []client.AdvisoryBackupEntry{
+				{Name: "ghsa", Title: "GHSA", Available: true},
 			},
 			wantTotal: 1,
 			wantNames: []string{"ghsa"},
 		},
 		{
 			name:       "empty result",
-			clientResp: []vulncheck.BackupFeedItem{},
+			clientResp: []client.AdvisoryBackupEntry{},
 			wantTotal:  0,
 		},
 		{
@@ -47,13 +44,13 @@ func TestMakeListAdvisoryBackupsHandler(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mock := &mockClient{
-				listAdvisoryBackupsFn: func(_ context.Context) ([]vulncheck.BackupFeedItem, error) {
+				listAdvisoryBackupsFn: func(_ context.Context, _ string) ([]client.AdvisoryBackupEntry, error) {
 					return tt.clientResp, tt.clientErr
 				},
 			}
 
 			handler := MakeListAdvisoryBackupsHandler(mock)
-			result, _, err := handler(context.Background(), nil, struct{}{})
+			result, _, err := handler(context.Background(), nil, listAdvisoryBackupsArgs{})
 
 			if tt.wantErr {
 				require.Error(t, err)
@@ -68,13 +65,34 @@ func TestMakeListAdvisoryBackupsHandler(t *testing.T) {
 
 			names := make([]string, 0, len(got.Data))
 			for _, e := range got.Data {
-				if e.Name != nil {
-					names = append(names, *e.Name)
-				}
+				names = append(names, e.Name)
 			}
 			for _, wantName := range tt.wantNames {
 				assert.Contains(t, names, wantName)
 			}
 		})
 	}
+}
+
+// view goes to the API as given; the tool returns title, availability and, with
+// view=full, description as the client got them.
+func TestListAdvisoryBackups_View(t *testing.T) {
+	var gotView string
+	vc := &mockClient{
+		listAdvisoryBackupsFn: func(_ context.Context, view string) ([]client.AdvisoryBackupEntry, error) {
+			gotView = view
+			return []client.AdvisoryBackupEntry{{Name: "ghsa", Title: "GHSA", Description: "Each record is one GitHub advisory.", Available: true}}, nil
+		},
+	}
+
+	res, _, err := MakeListAdvisoryBackupsHandler(vc)(context.Background(), nil, listAdvisoryBackupsArgs{View: "full"})
+	require.NoError(t, err)
+	assert.Equal(t, "full", gotView)
+
+	var got listAdvisoryBackupsResult
+	require.NoError(t, json.Unmarshal([]byte(res.Content[0].(*mcp.TextContent).Text), &got))
+	require.Len(t, got.Data, 1)
+	assert.Equal(t, "GHSA", got.Data[0].Title)
+	assert.Equal(t, "Each record is one GitHub advisory.", got.Data[0].Description)
+	assert.True(t, got.Data[0].Available)
 }

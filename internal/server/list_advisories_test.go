@@ -24,8 +24,8 @@ func TestMakeListAdvisoriesHandler(t *testing.T) {
 		{
 			name: "returns advisory names",
 			clientResp: []client.Entry{
-				{Name: "rockwell"},
-				{Name: "ubuntu"},
+				{Name: "rockwell", Title: "Rockwell Automation Security Advisories"},
+				{Name: "ubuntu", Title: "Ubuntu Security Notices"},
 			},
 			wantTotal: 2,
 			wantNames: []string{"rockwell", "ubuntu"},
@@ -45,13 +45,13 @@ func TestMakeListAdvisoriesHandler(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mock := &mockClient{
-				listAdvisoriesFn: func(_ context.Context) ([]client.Entry, error) {
+				listAdvisoriesFn: func(_ context.Context, _ string) ([]client.Entry, error) {
 					return tt.clientResp, tt.clientErr
 				},
 			}
 
 			handler := MakeListAdvisoriesHandler(mock)
-			result, _, err := handler(context.Background(), nil, struct{}{})
+			result, _, err := handler(context.Background(), nil, listAdvisoriesArgs{})
 
 			if tt.wantErr {
 				require.Error(t, err)
@@ -73,4 +73,26 @@ func TestMakeListAdvisoriesHandler(t *testing.T) {
 			}
 		})
 	}
+}
+
+// view goes to the API as given; the tool returns title and, with view=full,
+// description as the client got them.
+func TestListAdvisories_View(t *testing.T) {
+	var gotView string
+	vc := &mockClient{
+		listAdvisoriesFn: func(_ context.Context, view string) ([]client.Entry, error) {
+			gotView = view
+			return []client.Entry{{Name: "rockwell", Title: "Rockwell Automation Security Advisories", Description: "Each record is one Rockwell advisory."}}, nil
+		},
+	}
+
+	res, _, err := MakeListAdvisoriesHandler(vc)(context.Background(), nil, listAdvisoriesArgs{View: "full"})
+	require.NoError(t, err)
+	assert.Equal(t, "full", gotView)
+
+	var got listEntriesResult
+	require.NoError(t, json.Unmarshal([]byte(res.Content[0].(*mcp.TextContent).Text), &got))
+	require.Len(t, got.Data, 1)
+	assert.Equal(t, "Rockwell Automation Security Advisories", got.Data[0].Title)
+	assert.Equal(t, "Each record is one Rockwell advisory.", got.Data[0].Description)
 }
