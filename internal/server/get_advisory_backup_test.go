@@ -15,7 +15,6 @@ import (
 func TestMakeGetAdvisoryBackupHandler(t *testing.T) {
 	feed := "ghsa"
 	available := true
-	urlMrap := "https://s3.example.com/ghsa.zip"
 	url := "https://serve.vulncheck.com/v4DataBackups/ghsa.zip?Signature=abc"
 
 	tests := []struct {
@@ -34,7 +33,6 @@ func TestMakeGetAdvisoryBackupHandler(t *testing.T) {
 				Available:     &available,
 				Url:           &url,
 				UrlCloudfront: &url,
-				UrlMrap:       &urlMrap,
 			},
 			wantFeed: feed,
 		},
