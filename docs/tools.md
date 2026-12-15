@@ -201,8 +201,36 @@ enrichment. Date filters are ISO-8601, need both ends, and span at most 120 days
 |------|-------------|
 | `get_cpe_cves` | Return all CVE IDs associated with a CPE 2.3 string. Optionally restrict to CVEs where the CPE is confirmed vulnerable. Any attribute accepts `*` and `?` wildcards, so a trailing wildcard on the product covers every product sharing that prefix in one call — prefer this over `search_cpe` when exploring a vendor: `search_cpe` returns at most 100 CPEs per call with no way to page to the rest, and its response can still reach tens of megabytes because each CPE carries its full CVE list. Wildcarding both vendor and product is unbounded and should be avoided. |
 | `search_cpe` | Search for CPEs by component fields (vendor, product, version, part) and return matching CPEs with their associated CVEs. `vulnerable_only` narrows the CVEs listed against each CPE, **not** the CPEs returned — the row count is unchanged by it. |
-| `search_purls` | Return vulnerability findings for one or more Package URLs (PURLs). Each result includes associated CVEs and vulnerability details. |
+| `search_purls` | Return known-vulnerability (CVE) findings for one or more Package URLs (PURLs). Each result includes associated CVEs and vulnerability details. **Only purls with known vulnerabilities get a row**: a purl missing from the results may have no known CVEs, be unknown to VulnCheck, or not exist. It does not report malicious, typosquatted, hijackable or abandoned packages that have no CVEs, so it cannot answer whether a package is safe to install. |
 | `identify_component` | Convert a vendor, product, and optional version into best-match CPE and PURL identifiers with confidence levels. |
+
+## Package Intelligence
+
+**On by default.** The `package_intel` tool queries the Package Intelligence API
+(`/package-intel/v1`). Start the server with `VULNCHECK_MCP_PACKAGE_INTEL=false` to leave it out,
+for example when no token it serves has the Package Intelligence subscription.
+
+**One tool, several operations.** Every tool a server offers costs context in every
+conversation, whether or not it is called. `package_intel` takes a required `operation`, and each
+operation is one route of the API. Adding a route adds an operation, not a tool. An argument the
+chosen operation does not take is refused, with the list of arguments it does take. Each
+operation's result is the same as a tool of its own would return.
+
+The lookups need a token with the Package Intelligence subscription. Any other token gets HTTP
+402, and both the tool description and the error say what that means.
+
+A lookup reports `decided`. An empty `vulnerabilities` list is a clean answer only when `decided`
+is `true`. When it is `false`, or the ecosystem is not covered, `notes` says the result is
+unknown, not clean.
+
+| Tool | Description |
+|------|-------------|
+| `package_intel` | Package Intelligence: vulnerabilities, fixes and reputation for package versions across every language and OS ecosystem covered. `operation` is one of the operations below. |
+
+| Operation | Arguments | Description |
+|---|---|---|
+| `lookup_package` | `purl` or `hash` (exactly one); `algorithm`, `release`, `arch`, `package_type`, `status`, `entitlements` | Look up one package version across every language and OS ecosystem covered. Returns the canonical record: vulnerabilities as the ecosystem states them (including ones a distro will not fix), fixed version, best upgrade, licenses, artifacts with checksums, and reputation flags. |
+| `packages_batch` | `purls` (≤100), `hashes` (≤500); `algorithm`, `status`, `entitlements` | Look up many package versions in one call. Every input is accounted for in `submitted`, `matched` and `unmatched`. The hash limit is below the API's 1,000 so a call with the longest digests still fits the server's 128 KB request limit in HTTP mode. |
 
 ## Advisories (v4)
 

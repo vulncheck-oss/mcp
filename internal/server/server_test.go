@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -10,7 +11,33 @@ import (
 )
 
 func TestNewServer_ToolsRegistered(t *testing.T) {
-	srv := New(&mockClient{}, "test", nil)
+	names := toolNames(t, New(&mockClient{}, "test", nil))
+
+	assert.Contains(t, names, "list_indices")
+	assert.Contains(t, names, "search_index")
+	assert.Contains(t, names, "get_cpe_cves")
+	assert.Contains(t, names, "search_cpe")
+	for _, name := range []string{"search_nvd_cves", "search_nvd_cve_history", "search_nvd_cpes", "search_nvd_cpe_match", "search_nvd_sources"} {
+		assert.Contains(t, names, name)
+	}
+	assert.Contains(t, names, "package_intel")
+}
+
+// TestNewServer_PackageIntelSwitch guards the switch: package_intel is on by default, and
+// only a value strconv.ParseBool reads as false turns it off.
+func TestNewServer_PackageIntelSwitch(t *testing.T) {
+	for value, on := range map[string]bool{"": true, "true": true, "1": true, "yes-please": true, "false": false, "0": false, "FALSE": false} {
+		t.Run("value="+value, func(t *testing.T) {
+			t.Setenv(packageIntelEnv, value)
+			names := toolNames(t, New(&mockClient{}, "test", nil))
+			require.NotEmpty(t, names)
+			assert.Equal(t, on, slices.Contains(names, "package_intel"))
+		})
+	}
+}
+
+func toolNames(t *testing.T, srv *mcp.Server) []string {
+	t.Helper()
 	require.NotNil(t, srv)
 
 	serverTransport, clientTransport := mcp.NewInMemoryTransports()
@@ -32,14 +59,7 @@ func TestNewServer_ToolsRegistered(t *testing.T) {
 	for i, tool := range resp.Tools {
 		names[i] = tool.Name
 	}
-
-	assert.Contains(t, names, "list_indices")
-	assert.Contains(t, names, "search_index")
-	assert.Contains(t, names, "get_cpe_cves")
-	assert.Contains(t, names, "search_cpe")
-	for _, name := range []string{"search_nvd_cves", "search_nvd_cve_history", "search_nvd_cpes", "search_nvd_cpe_match", "search_nvd_sources"} {
-		assert.Contains(t, names, name)
-	}
+	return names
 }
 
 // TestServerInstructions_NVDToolsAreAFallback guards how the search_nvd_* tools are

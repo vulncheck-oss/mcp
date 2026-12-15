@@ -117,5 +117,8 @@ func New(vc client.Client, version string, cache *mcp.SchemaCache) *mcp.Server {
 	for _, register := range tools {
 		register(srv, vc)
 	}
+	if packageIntelEnabled() {
+		registerPackageIntel(srv, vc)
+	}
 	return srv
 }

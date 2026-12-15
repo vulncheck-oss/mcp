@@ -188,6 +188,38 @@ func envelopeCases() []envelopeCase {
 				})
 			},
 		},
+		{
+			name: "package_intel lookup_package",
+			run: func(t *testing.T, n int) *mcp.CallToolResult {
+				rows := make([]client.PackageVersion, n)
+				for i := range rows {
+					rows[i] = client.PackageVersion{Purl: "pkg:npm/a@1"}
+				}
+				return runTool(t, &mockClient{
+					packageIntelLookupPackageFn: func(context.Context, client.PackageLookupQuery) (*client.PackageLookupResult, error) {
+						return &client.PackageLookupResult{Meta: client.PackageLookupMeta{Decided: true, TotalDocuments: n}, Data: rows}, nil
+					},
+				}, func(vc client.Client) toolCall {
+					return call(packageIntelHandler(vc), packageIntelArgs{Operation: "lookup_package", Purl: "pkg:npm/a@1"})
+				})
+			},
+		},
+		{
+			name: "package_intel packages_batch",
+			run: func(t *testing.T, n int) *mcp.CallToolResult {
+				rows := make([]client.PackageVersion, n)
+				for i := range rows {
+					rows[i] = client.PackageVersion{Purl: "pkg:npm/a@1"}
+				}
+				return runTool(t, &mockClient{
+					packageIntelBatchPackagesFn: func(context.Context, client.PackageBatchRequest) (*client.PackageBatchResult, error) {
+						return &client.PackageBatchResult{Meta: client.PackageBatchMeta{TotalDocuments: n}, Data: rows}, nil
+					},
+				}, func(vc client.Client) toolCall {
+					return call(packageIntelHandler(vc), packageIntelArgs{Operation: "packages_batch", Purls: []string{"pkg:npm/a@1"}})
+				})
+			},
+		},
 	}
 }
 
