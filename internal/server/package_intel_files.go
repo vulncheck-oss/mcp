@@ -16,7 +16,6 @@ const (
 	// default of 100 file records, each listing every package that ships it, routinely
 	// overruns the response budget, and a trimmed page is worse than a smaller one.
 	defaultFilesLimit = 25
-	maxFilesLimit     = 1000
 )
 
 // packageIntelFindFilesArgs are the arguments of the find_files operation. They are described
@@ -116,8 +115,8 @@ func packageIntelFindFilesHandler(vc client.Client) mcp.ToolHandlerFor[packageIn
 			return nil, nil, errors.New("pass one of hash, purl or cve")
 		case !cveMode && (args.Cursor != "" || args.Limit != 0):
 			return nil, nil, errors.New("cursor and limit apply only to a lookup by cve alone; a hash or purl lookup returns its whole answer")
-		case args.Limit < 0 || args.Limit > maxFilesLimit:
-			return nil, nil, fmt.Errorf("limit must be between 1 and %d", maxFilesLimit)
+		case args.Limit < 0 || args.Limit > maxPageLimit:
+			return nil, nil, fmt.Errorf("limit must be between 1 and %d", maxPageLimit)
 		}
 
 		q := client.FileLookupQuery{

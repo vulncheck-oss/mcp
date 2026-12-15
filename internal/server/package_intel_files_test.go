@@ -154,7 +154,7 @@ func TestPackageIntelFindFiles_RejectsBadCombinations(t *testing.T) {
 		{packageIntelFindFilesArgs{Hash: "a", Purl: "pkg:npm/a@1"}, "not both"},
 		{packageIntelFindFilesArgs{Hash: "a", Cursor: "c"}, "only to a lookup by cve alone"},
 		{packageIntelFindFilesArgs{Purl: "pkg:npm/a@1", CVE: "CVE-1", Limit: 5}, "only to a lookup by cve alone"},
-		{packageIntelFindFilesArgs{CVE: "CVE-1", Limit: maxFilesLimit + 1}, "limit must be between 1 and 1000"},
+		{packageIntelFindFilesArgs{CVE: "CVE-1", Limit: maxPageLimit + 1}, "limit must be between 1 and 1000"},
 		{packageIntelFindFilesArgs{CVE: "CVE-1", Limit: -1}, "limit must be between 1 and 1000"},
 	}
 	for _, tt := range tests {
