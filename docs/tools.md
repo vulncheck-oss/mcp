@@ -207,8 +207,9 @@ enrichment. Date filters are ISO-8601, need both ends, and span at most 120 days
 ## Package Intelligence
 
 **On by default.** The `package_intel` tool queries the Package Intelligence API
-(`/package-intel/v1`). Start the server with `VULNCHECK_MCP_PACKAGE_INTEL=false` to leave it out,
-for example when no token it serves has the Package Intelligence subscription.
+(`/package-intel/v1`), and the server instructions include its routing paragraph. Start the
+server with `VULNCHECK_MCP_PACKAGE_INTEL=false` to leave both out, for example when no token it
+serves has the Package Intelligence subscription.
 
 **One tool, several operations.** Every tool a server offers costs context in every
 conversation, whether or not it is called. `package_intel` takes a required `operation`, and each
@@ -219,6 +220,28 @@ operation's result is the same as a tool of its own would return.
 The lookups need a token with the Package Intelligence subscription. Any other token gets HTTP
 402, and both the tool description and the error say what that means. `list_ecosystems` and
 `get_ecosystem` work with any token.
+
+Three tools answer questions about a package. The server instructions route by the question:
+
+| Question | Tool |
+|---|---|
+| The package or file itself: affected or not, the fix and best upgrade, distro won't-fix statements, malicious or typosquat flags, which packages ship a file, what a CVE affects across ecosystems | `package_intel` |
+| CVE findings for a Package URL, from VulnCheck's vulnerability data, for any token entitled to it | `search_purls` |
+| The advisory documents published for a package | `v4_search_advisory` |
+
+**`search_purls` stays on `/v3/purls`.** `/packages/batch` would answer the same question with
+more detail, but only for tokens with the Package Intelligence subscription. Moving
+`search_purls` to it would make the tool return a 402 for every token without the subscription.
+It will be retired only if `/packages/batch` becomes available to every token. Until then it is
+also where a model goes after a `package_intel` 402.
+
+`search_purls` answers a narrower question than `/packages/batch`. `/v3/purls` returns a row
+only for a purl with known vulnerabilities, so a clean package, an unknown one and one that
+does not exist all look the same: no row. Its `research_attributes` are filled only on rows
+that also carry CVEs, so a malicious or typosquatted package with no CVE gets no row either.
+The tool description says so, and the routing paragraph sends "is this package safe to install"
+questions to `package_intel` (`lookup_package` or `packages_batch`), which return one row per
+known purl with reputation flags and list the rest as `unmatched`.
 
 There is no status operation. The API's `/status` calls a dataset stale when it was last
 published more than seven days ago. Every catalog row carries `last_published`, so

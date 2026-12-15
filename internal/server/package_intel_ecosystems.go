@@ -34,7 +34,7 @@ type packageIntelEcosystemsResult struct {
 // noneEntitledNote heads off a run of 402s: with no ecosystem entitled, every lookup fails.
 const noneEntitledNote = "entitled is false on every ecosystem: this token has no Package Intelligence " +
 	"subscription, so every other package_intel operation will refuse it with HTTP 402. For CVE findings for a " +
-	"package URL use search_purls, and for advisories for a package use v4_search_advisory"
+	"package URL use search_purls, and for advisories for a package use v4_search_advisory. " + searchPURLsCaveat
 
 func staleNote(ids []string) string {
 	return "stale: " + strings.Join(ids, ", ") + " last published more than seven days ago, so answers " +

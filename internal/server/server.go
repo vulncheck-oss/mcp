@@ -112,7 +112,7 @@ To recover what was left out: fetch the named records individually by their iden
 func New(vc client.Client, version string, cache *mcp.SchemaCache) *mcp.Server {
 	srv := mcp.NewServer(
 		&mcp.Implementation{Name: "vulncheck", Version: version},
-		&mcp.ServerOptions{SchemaCache: cache, Instructions: serverInstructions},
+		&mcp.ServerOptions{SchemaCache: cache, Instructions: instructions()},
 	)
 	for _, register := range tools {
 		register(srv, vc)
