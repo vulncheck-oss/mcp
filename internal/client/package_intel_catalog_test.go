@@ -128,7 +128,7 @@ func TestPackageIntelListEcosystems(t *testing.T) {
 			eco := res.Data[0]
 			assert.Equal(t, "debian", eco.ID)
 			assert.False(t, eco.Entitled)
-			assert.True(t, eco.Features.ReverseLookup)
+			assert.Equal(t, map[string]bool{"package_lookup": true, "reverse_lookup": true, "browse": true}, eco.Features)
 			assert.Equal(t, []EcosystemRelease{{ID: "11"}, {ID: "12"}}, eco.Releases)
 		})
 	}

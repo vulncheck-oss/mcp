@@ -217,7 +217,12 @@ chosen operation does not take is refused, with the list of arguments it does ta
 operation's result is the same as a tool of its own would return.
 
 The lookups need a token with the Package Intelligence subscription. Any other token gets HTTP
-402, and both the tool description and the error say what that means.
+402, and both the tool description and the error say what that means. `list_ecosystems` and
+`get_ecosystem` work with any token.
+
+There is no status operation. The API's `/status` calls a dataset stale when it was last
+published more than seven days ago. Every catalog row carries `last_published`, so
+`list_ecosystems` reports staleness itself.
 
 A lookup reports `decided`. An empty `vulnerabilities` list is a clean answer only when `decided`
 is `true`. When it is `false`, or the ecosystem is not covered, `notes` says the result is
@@ -234,6 +239,8 @@ unknown, not clean.
 | `find_files` | `hash` or `purl`, or `cve` alone; `cve`, `ecosystem`, `tier`, `algorithm`; `cursor`, `limit` (cve alone) | Tie source files to packages and vulnerabilities. By `hash`: the package versions that ship the file, at what path, the vulnerabilities it evidences, and the evidence. By `purl`: the files of one package version. By `cve` alone: every file evidencing the CVE, cursor-paged (`limit` defaults to 25, maximum 1,000). `cve` with `hash` or `purl` narrows the matches. The default evidence tiers are `fix-commit` and `distro-patch`. An empty result says why and, where it helps, suggests widening `tier`. |
 | `files_batch` | `hashes` (≤500); `tier` | Look up many file hashes in one call. Every input is accounted for in `submitted`, `matched` and `unmatched`. |
 | `vulnerability_packages` | `cve`; `ecosystem`, `release`, `status`, `entitlements`, `binary`, `cursor`, `limit` | List the packages a CVE affects across every covered ecosystem, one row per package, with what the ecosystem states for it, the fixed version, the affected range and remediations. `ecosystem` is recommended for CVEs affecting many packages, such as kernel CVEs. Cursor-paged: `limit` defaults to 40, maximum 1,000. `coverage` lists every ecosystem asked about, and `notes` names the ones that were not searched. |
+| `list_ecosystems` | `kind` (`language` or `os`) | List the covered ecosystems: id, purl types, which lookups answer for each, package count, last publication, and for distros the releases covered. **Works with any token.** `entitled` is the same on every row: whether this token has the subscription the lookups need. `notes` warns when it is false, and names ecosystems last published more than seven days ago. |
+| `get_ecosystem` | `ecosystem` | Return one ecosystem by id or alias (`rhel`, `almalinux`, `opensuse`, …): the same fields, including the paid channels its fixes can come from, spelled as `entitlements` takes them. **Works with any token.** |
 
 ## Advisories (v4)
 

@@ -23,15 +23,18 @@ func packageIntelEnabled() bool {
 }
 
 // packageIntelSubscriptionClause ends the package_intel description, as nvdCommunityClause
-// ends the search_nvd_* ones: the subscription the operations need and what the 402 means,
-// so the refusal reads as an entitlement rather than a bad query.
+// ends the search_nvd_* ones: the subscription the lookups need, the catalog operations
+// that do not, and what the 402 means, so the refusal reads as an entitlement rather than a
+// bad query.
 //
 // Entitlement is all or nothing. The API refuses a lookup only for want of the role, never
-// per ecosystem. Wording that suggested a per-ecosystem refusal would teach a model to keep
-// retrying other ecosystems after a 402.
-const packageIntelSubscriptionClause = "Needs a VulnCheck API token with the Package Intelligence subscription. " +
-	"Without it every operation fails with HTTP 402, which means the token is not entitled, whatever the " +
-	"ecosystem, not that the query was wrong."
+// per ecosystem, and an unentitled token sees entitled: false on every catalog row. Wording
+// that suggested a per-ecosystem refusal would teach a model to keep retrying other
+// ecosystems after a 402.
+const packageIntelSubscriptionClause = "Every operation but list_ecosystems and get_ecosystem needs a VulnCheck " +
+	"API token with the Package Intelligence subscription. Without it they fail with HTTP 402, which means the " +
+	"token is not entitled, whatever the ecosystem, not that the query was wrong. list_ecosystems and " +
+	"get_ecosystem work with any token; their entitled field says whether this one has the subscription."
 
 // roleRequiredHint is appended to a refusal for want of the Package Intelligence role, so
 // the caller learns this is an entitlement and not a bad query to retry.
@@ -61,7 +64,7 @@ func notCoveredNote(cov *client.PackageIntelCovers) string {
 		what += " release " + cov.Release
 	}
 	return what + " is not covered by Package Intelligence, so an empty answer says nothing about " +
-		"this package"
+		"this package; package_intel with operation list_ecosystems lists what is covered"
 }
 
 // maxPageLimit is the API's largest page on every cursor-paged package-intel route.
