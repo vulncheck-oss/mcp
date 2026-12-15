@@ -220,6 +220,39 @@ func envelopeCases() []envelopeCase {
 				})
 			},
 		},
+		{
+			name:      "package_intel find_files",
+			paginates: true,
+			run: func(t *testing.T, n int) *mcp.CallToolResult {
+				rows := make([]client.FileRecord, n)
+				for i := range rows {
+					rows[i] = client.FileRecord{SHA256: "abc", Matches: []client.FileMatch{}}
+				}
+				return runTool(t, &mockClient{
+					packageIntelFindFilesFn: func(context.Context, client.FileLookupQuery) (*client.FileLookupResult, error) {
+						return &client.FileLookupResult{Meta: client.FileLookupMeta{TotalDocuments: n, NextCursor: "next"}, Data: rows}, nil
+					},
+				}, func(vc client.Client) toolCall {
+					return call(packageIntelHandler(vc), packageIntelArgs{Operation: "find_files", CVE: "CVE-2023-0286"})
+				})
+			},
+		},
+		{
+			name: "package_intel files_batch",
+			run: func(t *testing.T, n int) *mcp.CallToolResult {
+				rows := make([]client.FileRecord, n)
+				for i := range rows {
+					rows[i] = client.FileRecord{SHA256: "abc", Matches: []client.FileMatch{}}
+				}
+				return runTool(t, &mockClient{
+					packageIntelBatchFilesFn: func(context.Context, client.FileBatchRequest) (*client.FileBatchResult, error) {
+						return &client.FileBatchResult{Meta: client.FileBatchMeta{TotalDocuments: n}, Data: rows}, nil
+					},
+				}, func(vc client.Client) toolCall {
+					return call(packageIntelHandler(vc), packageIntelArgs{Operation: "files_batch", Hashes: []string{"abc"}})
+				})
+			},
+		},
 	}
 }
 

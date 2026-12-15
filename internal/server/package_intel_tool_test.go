@@ -77,6 +77,14 @@ func TestPackageIntelHandler_Routes(t *testing.T) {
 			got = req
 			return &client.PackageBatchResult{}, nil
 		},
+		packageIntelFindFilesFn: func(_ context.Context, q client.FileLookupQuery) (*client.FileLookupResult, error) {
+			got = q
+			return &client.FileLookupResult{}, nil
+		},
+		packageIntelBatchFilesFn: func(_ context.Context, req client.FileBatchRequest) (*client.FileBatchResult, error) {
+			got = req
+			return &client.FileBatchResult{}, nil
+		},
 	}
 
 	tests := []struct {
@@ -90,6 +98,14 @@ func TestPackageIntelHandler_Routes(t *testing.T) {
 		{
 			packageIntelArgs{Operation: "packages_batch", Purls: []string{"pkg:npm/a@1"}, Hashes: []string{"ab"}, Algorithm: "sha1", Status: "fixed"},
 			client.PackageBatchRequest{Purls: []string{"pkg:npm/a@1"}, Hashes: []string{"ab"}, Algorithm: "sha1", Status: "fixed"},
+		},
+		{
+			packageIntelArgs{Operation: "find_files", CVE: "CVE-2023-0286", Ecosystem: "debian", Tier: "version-diff", Cursor: "c", Limit: 7},
+			client.FileLookupQuery{CVE: "CVE-2023-0286", Ecosystem: "debian", Tier: "version-diff", Cursor: "c", Limit: 7},
+		},
+		{
+			packageIntelArgs{Operation: "files_batch", Hashes: []string{"ab", "cd"}, Tier: "whole-release"},
+			client.FileBatchRequest{Hashes: []string{"ab", "cd"}, Tier: "whole-release"},
 		},
 		{packageIntelArgs{Operation: " Lookup_Package ", Purl: "pkg:npm/a@1"}, client.PackageLookupQuery{Purl: "pkg:npm/a@1"}},
 	}

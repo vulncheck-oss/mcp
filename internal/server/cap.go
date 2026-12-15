@@ -109,7 +109,14 @@ const responseSizeKey = "response_size"
 // carry the CVE in `cve` while the exploit index puts it in `id`, host-oriented indices
 // are keyed by address instead, v4 advisories nest it under CVE 5.x metadata, and the
 // NVD-compatible records use NVD's camelCase names (a match criteria row its
-// `matchCriteriaId`, a dictionary row its `cpeName`).
+// `matchCriteriaId`, a dictionary row its `cpeName`). Package-intel file records have no
+// identifier but their hashes; rowName names them by `sha256`, which
+// package_intel's find_files fetches by, but only on that record's shape (see rowName), so
+// another index's row that happens to carry a sha256 field is not named by a key no tool
+// can fetch it with.
+//
+// A file match's `path` is deliberately not a name: no tool fetches by path, and the
+// same path recurs across every package version that ships the file.
 //
 // NVD's change-history rows are deliberately left unnamed. Their only identifiers are
 // `cveId`, which every row of one CVE's history shares, and `cveChangeId`, which the API
@@ -714,6 +721,13 @@ func rowName(row any) string {
 	case map[string]any:
 		for _, key := range rowNameKeys {
 			if s, ok := t[key].(string); ok && s != "" {
+				return s
+			}
+		}
+		// A package-intel file record: git_blob_sha1 marks the shape, sha256 is the hash
+		// package_intel's find_files fetches it by.
+		if _, ok := t["git_blob_sha1"].(string); ok {
+			if s, ok := t["sha256"].(string); ok && s != "" {
 				return s
 			}
 		}

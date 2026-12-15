@@ -27,16 +27,21 @@ import (
 // than ignored, so a model that mixes up two operations learns of it from the error.
 type packageIntelArgs struct {
 	Operation    string   `json:"operation"              jsonschema:"What to do; see the tool description"`
-	Purl         string   `json:"purl,omitempty"         jsonschema:"lookup_package: a versioned Package URL, e.g. 'pkg:npm/lodash@4.17.11' or 'pkg:deb/debian/openssl@3.0.11-1~deb12u2?distro=debian-12'. Not with hash"`
-	Hash         string   `json:"hash,omitempty"         jsonschema:"lookup_package: a published artifact checksum in hex; a miss says nothing about the version, as registries differ in which checksums they publish. Not with purl"`
+	Purl         string   `json:"purl,omitempty"         jsonschema:"lookup_package, find_files: a versioned Package URL, e.g. 'pkg:npm/lodash@4.17.11' or 'pkg:deb/debian/openssl@3.0.11-1~deb12u2?distro=debian-12'. Not with hash"`
+	Hash         string   `json:"hash,omitempty"         jsonschema:"lookup_package: a published artifact checksum in hex; a miss says nothing about the version, as registries differ in which checksums they publish. find_files: a file's hex digest (a Git blob SHA-1 also matches). Not with purl"`
 	Purls        []string `json:"purls,omitempty"        jsonschema:"packages_batch: versioned Package URLs, at most 100"`
-	Hashes       []string `json:"hashes,omitempty"       jsonschema:"packages_batch: artifact checksums, at most 500"`
-	Algorithm    string   `json:"algorithm,omitempty"    jsonschema:"lookup_package, packages_batch: md5, sha1, sha256, sha512, or blake2b-256. Normally inferred from the digest length"`
+	Hashes       []string `json:"hashes,omitempty"       jsonschema:"packages_batch: artifact checksums, at most 500. files_batch: file digests, at most 500, algorithms may be mixed"`
+	Algorithm    string   `json:"algorithm,omitempty"    jsonschema:"lookup_package, packages_batch, find_files: md5, sha1, sha256, sha512, or blake2b-256 (packages only). Normally inferred from the digest length"`
+	CVE          string   `json:"cve,omitempty"          jsonschema:"find_files: a CVE ID, e.g. 'CVE-2023-0286'. Alone, every file evidencing it, a page at a time; with hash or purl, keeps only the matches naming it"`
+	Ecosystem    string   `json:"ecosystem,omitempty"    jsonschema:"find_files: keep only matches in this ecosystem id, e.g. 'debian', 'alpine'"`
 	Release      string   `json:"release,omitempty"      jsonschema:"lookup_package: a distro release, e.g. '12', '9', '22.04', 'leap-15.6'. Not a codename ('bookworm') or dist tag ('el9')"`
 	Arch         string   `json:"arch,omitempty"         jsonschema:"lookup_package: narrow artifacts to one architecture, e.g. 'amd64'"`
 	PackageType  string   `json:"package_type,omitempty" jsonschema:"lookup_package: source or binary, where a distro distinguishes them"`
 	Status       string   `json:"status,omitempty"       jsonschema:"lookup_package, packages_batch: comma-separated statuses to list: affected, fixed, not_affected, under_investigation, or all. Default: affected,under_investigation"`
 	Entitlements string   `json:"entitlements,omitempty" jsonschema:"lookup_package, packages_batch: comma-separated paid channels the user can install from, e.g. 'ubuntu-pro' or 'ubuntu-pro:esm-infra,freexian-elts'; their fixes then count toward fixed_version and upgrade"`
+	Tier         string   `json:"tier,omitempty"         jsonschema:"find_files, files_batch: comma-separated evidence tiers: fix-commit, distro-patch, version-diff, whole-release. Default: fix-commit,distro-patch, the strongest evidence. Add the others to widen a search that found nothing"`
+	Cursor       string   `json:"cursor,omitempty"       jsonschema:"find_files by cve alone: next_cursor from the previous page"`
+	Limit        int      `json:"limit,omitempty"        jsonschema:"find_files by cve alone: file records per page, max 1000 (default 25)"`
 }
 
 // packageIntelOperation is one operation of the package_intel tool: its name, the type of
@@ -69,13 +74,15 @@ func packageIntelOp[A any](name string, handler func(client.Client) mcp.ToolHand
 var packageIntelOperations = []packageIntelOperation{
 	packageIntelOp("lookup_package", packageIntelLookupPackageHandler),
 	packageIntelOp("packages_batch", packageIntelPackagesBatchHandler),
+	packageIntelOp("find_files", packageIntelFindFilesHandler),
+	packageIntelOp("files_batch", packageIntelFilesBatchHandler),
 }
 
 // packageIntelDescription is the whole of what a model reads before choosing an operation,
 // so each line says what the operation answers and the arguments it needs; the argument
 // descriptions carry the detail.
 const packageIntelDescription = "VulnCheck Package Intelligence: vulnerabilities, fixes and reputation for package " +
-	"versions across every language and OS ecosystem VulnCheck covers. Set operation, and only the " +
+	"versions and files across every language and OS ecosystem VulnCheck covers. Set operation, and only the " +
 	"arguments that operation takes:\n" +
 	"- lookup_package: one package version, by purl or by artifact hash (exactly one). Returns the vulnerabilities " +
 	"the ecosystem states for it (including fixes a distro will not ship), the fixed version, the upgrade that " +
@@ -83,8 +90,11 @@ const packageIntelDescription = "VulnCheck Package Intelligence: vulnerabilities
 	"end of life).\n" +
 	"- packages_batch: up to 100 purls and 500 hashes in one call, for a dependency list or SBOM. unmatched lists " +
 	"the inputs nothing answered for.\n" +
+	"- find_files: by file hash, the package versions that ship the file, where, and the vulnerabilities it " +
+	"evidences; by purl, the files of one package version; by cve alone, every file evidencing it, cursor-paged.\n" +
+	"- files_batch: up to 500 file hashes in one call.\n" +
 	"An empty answer is clean only when decided is true and the ecosystem is covered; read notes before reporting " +
-	"a package as unaffected. " + packageIntelSubscriptionClause
+	"a package or file as unaffected. " + packageIntelSubscriptionClause
 
 var PackageIntelTool = &mcp.Tool{
 	Name:        "package_intel",

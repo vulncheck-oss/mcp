@@ -225,12 +225,14 @@ unknown, not clean.
 
 | Tool | Description |
 |------|-------------|
-| `package_intel` | Package Intelligence: vulnerabilities, fixes and reputation for package versions across every language and OS ecosystem covered. `operation` is one of the operations below. |
+| `package_intel` | Package Intelligence: vulnerabilities, fixes and reputation for package versions and files across every language and OS ecosystem covered. `operation` is one of the operations below. |
 
 | Operation | Arguments | Description |
 |---|---|---|
 | `lookup_package` | `purl` or `hash` (exactly one); `algorithm`, `release`, `arch`, `package_type`, `status`, `entitlements` | Look up one package version across every language and OS ecosystem covered. Returns the canonical record: vulnerabilities as the ecosystem states them (including ones a distro will not fix), fixed version, best upgrade, licenses, artifacts with checksums, and reputation flags. |
 | `packages_batch` | `purls` (≤100), `hashes` (≤500); `algorithm`, `status`, `entitlements` | Look up many package versions in one call. Every input is accounted for in `submitted`, `matched` and `unmatched`. The hash limit is below the API's 1,000 so a call with the longest digests still fits the server's 128 KB request limit in HTTP mode. |
+| `find_files` | `hash` or `purl`, or `cve` alone; `cve`, `ecosystem`, `tier`, `algorithm`; `cursor`, `limit` (cve alone) | Tie source files to packages and vulnerabilities. By `hash`: the package versions that ship the file, at what path, the vulnerabilities it evidences, and the evidence. By `purl`: the files of one package version. By `cve` alone: every file evidencing the CVE, cursor-paged (`limit` defaults to 25, maximum 1,000). `cve` with `hash` or `purl` narrows the matches. The default evidence tiers are `fix-commit` and `distro-patch`. An empty result says why and, where it helps, suggests widening `tier`. |
+| `files_batch` | `hashes` (≤500); `tier` | Look up many file hashes in one call. Every input is accounted for in `submitted`, `matched` and `unmatched`. |
 
 ## Advisories (v4)
 
