@@ -187,7 +187,7 @@ func packageIntelFilesBatchHandler(vc client.Client) mcp.ToolHandlerFor[packageI
 			return nil, nil, fmt.Errorf("%d hashes exceeds the limit of %d per call; split them across calls", len(args.Hashes), maxBatchHashes)
 		}
 
-		res, err := vc.PackageIntelBatchFiles(ctx, client.FileBatchRequest{Hashes: args.Hashes, Tier: args.Tier})
+		res, err := vc.PackageIntelBatchFiles(ctx, client.FileBatchRequest{Hashes: args.Hashes, Tier: splitList(args.Tier)})
 		if err != nil {
 			return nil, nil, packageIntelError("finding files", err)
 		}

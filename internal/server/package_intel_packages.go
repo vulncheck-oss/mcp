@@ -148,8 +148,8 @@ func packageIntelPackagesBatchHandler(vc client.Client) mcp.ToolHandlerFor[packa
 			Purls:        args.Purls,
 			Hashes:       args.Hashes,
 			Algorithm:    args.Algorithm,
-			Status:       args.Status,
-			Entitlements: args.Entitlements,
+			Status:       splitList(args.Status),
+			Entitlements: splitList(args.Entitlements),
 		})
 		if err != nil {
 			return nil, nil, packageIntelError("looking up packages", err)

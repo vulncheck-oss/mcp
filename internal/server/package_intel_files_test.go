@@ -176,7 +176,7 @@ func TestPackageIntelFilesBatch(t *testing.T) {
 	}
 	result, _, err := packageIntelFilesBatchHandler(mock)(t.Context(), nil, packageIntelFilesBatchArgs{Hashes: []string{"aa", "ff"}, Tier: "whole-release"})
 	require.NoError(t, err)
-	assert.Equal(t, client.FileBatchRequest{Hashes: []string{"aa", "ff"}, Tier: "whole-release"}, got)
+	assert.Equal(t, client.FileBatchRequest{Hashes: []string{"aa", "ff"}, Tier: []string{"whole-release"}}, got)
 
 	out := decodePayload(t, result)
 	assert.Equal(t, json.Number("2"), out["submitted"])

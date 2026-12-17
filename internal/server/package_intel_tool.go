@@ -40,7 +40,7 @@ type packageIntelArgs struct {
 	Status       string   `json:"status,omitempty"       jsonschema:"lookup_package, packages_batch, vulnerability_packages: comma-separated statuses to list: affected, fixed, not_affected, under_investigation, or all. Default: affected,under_investigation"`
 	Entitlements string   `json:"entitlements,omitempty" jsonschema:"lookup_package, packages_batch, vulnerability_packages: comma-separated paid channels the user can install from, e.g. 'ubuntu-pro' or 'ubuntu-pro:esm-infra,freexian-elts'; their fixes then count toward fixed_version and upgrade"`
 	Binary       bool     `json:"binary,omitempty"       jsonschema:"vulnerability_packages: one row per binary package instead of per source package (distros)"`
-	Tier         string   `json:"tier,omitempty"         jsonschema:"find_files, files_batch: comma-separated evidence tiers: fix-commit, distro-patch, version-diff, whole-release. Default: fix-commit,distro-patch, the strongest evidence. Add the others to widen a search that found nothing"`
+	Tier         string   `json:"tier,omitempty"         jsonschema:"find_files, files_batch: comma-separated evidence tiers: fix-commit, distro-patch, version-diff, whole-release, or all. Default: fix-commit,distro-patch, the strongest evidence. Add the others to widen a search that found nothing"`
 	Kind         string   `json:"kind,omitempty"         jsonschema:"list_ecosystems: language or os. Omit for both"`
 	Cursor       string   `json:"cursor,omitempty"       jsonschema:"vulnerability_packages, and find_files by cve alone: next_cursor from the previous page"`
 	Limit        int      `json:"limit,omitempty"        jsonschema:"vulnerability_packages (default 40), and find_files by cve alone (default 25): rows per page, max 1000"`

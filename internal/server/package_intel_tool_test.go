@@ -109,7 +109,7 @@ func TestPackageIntelHandler_Routes(t *testing.T) {
 		},
 		{
 			packageIntelArgs{Operation: "packages_batch", Purls: []string{"pkg:npm/a@1"}, Hashes: []string{"ab"}, Algorithm: "sha1", Status: "fixed"},
-			client.PackageBatchRequest{Purls: []string{"pkg:npm/a@1"}, Hashes: []string{"ab"}, Algorithm: "sha1", Status: "fixed"},
+			client.PackageBatchRequest{Purls: []string{"pkg:npm/a@1"}, Hashes: []string{"ab"}, Algorithm: "sha1", Status: []string{"fixed"}},
 		},
 		{
 			packageIntelArgs{Operation: "find_files", CVE: "CVE-2023-0286", Ecosystem: "debian", Tier: "version-diff", Cursor: "c", Limit: 7},
@@ -117,7 +117,7 @@ func TestPackageIntelHandler_Routes(t *testing.T) {
 		},
 		{
 			packageIntelArgs{Operation: "files_batch", Hashes: []string{"ab", "cd"}, Tier: "whole-release"},
-			client.FileBatchRequest{Hashes: []string{"ab", "cd"}, Tier: "whole-release"},
+			client.FileBatchRequest{Hashes: []string{"ab", "cd"}, Tier: []string{"whole-release"}},
 		},
 		{
 			packageIntelArgs{Operation: "vulnerability_packages", CVE: "CVE-2024-1", Ecosystem: "debian,ubuntu", Release: "12", Binary: true, Limit: 5},
@@ -195,4 +195,11 @@ func remarshal(t *testing.T, from, to any) {
 	b, err := json.Marshal(from)
 	require.NoError(t, err)
 	require.NoError(t, json.Unmarshal(b, to))
+}
+
+func TestSplitList(t *testing.T) {
+	assert.Nil(t, splitList(""), "an empty argument leaves the field out")
+	assert.Nil(t, splitList(" , "))
+	assert.Equal(t, []string{"all"}, splitList("all"))
+	assert.Equal(t, []string{"affected", "fixed"}, splitList(" affected, fixed,"))
 }

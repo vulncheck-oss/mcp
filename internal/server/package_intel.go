@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/vulncheck-oss/mcp/internal/client"
 )
@@ -94,6 +95,19 @@ const (
 	undeterminedNote = "undetermined lists CVEs whose affected range could not be compared with the " +
 		"version looked up; they are neither affected nor clean, so report them as undetermined"
 )
+
+// splitList turns a comma-separated argument into the array a batch body takes, trimming
+// each value and dropping empty ones, so "affected, fixed," is [affected fixed] and an
+// empty argument is nil, which leaves the field out and the API default in force.
+func splitList(s string) []string {
+	var out []string
+	for v := range strings.SplitSeq(s, ",") {
+		if v = strings.TrimSpace(v); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
+}
 
 func notCoveredNote(cov *client.PackageIntelCovers) string {
 	what := cov.Ecosystem
