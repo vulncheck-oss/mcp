@@ -85,6 +85,10 @@ func TestPackageIntelHandler_Routes(t *testing.T) {
 			got = req
 			return &client.FileBatchResult{}, nil
 		},
+		packageIntelVulnerabilityPackagesFn: func(_ context.Context, q client.VulnerabilityPackagesQuery) (*client.VulnerabilityPackagesResult, error) {
+			got = q
+			return &client.VulnerabilityPackagesResult{}, nil
+		},
 	}
 
 	tests := []struct {
@@ -106,6 +110,10 @@ func TestPackageIntelHandler_Routes(t *testing.T) {
 		{
 			packageIntelArgs{Operation: "files_batch", Hashes: []string{"ab", "cd"}, Tier: "whole-release"},
 			client.FileBatchRequest{Hashes: []string{"ab", "cd"}, Tier: "whole-release"},
+		},
+		{
+			packageIntelArgs{Operation: "vulnerability_packages", CVE: "CVE-2024-1", Ecosystem: "debian,ubuntu", Release: "12", Binary: true, Limit: 5},
+			client.VulnerabilityPackagesQuery{ID: "CVE-2024-1", Ecosystem: "debian,ubuntu", Release: "12", Binary: true, Limit: 5},
 		},
 		{packageIntelArgs{Operation: " Lookup_Package ", Purl: "pkg:npm/a@1"}, client.PackageLookupQuery{Purl: "pkg:npm/a@1"}},
 	}
@@ -146,6 +154,8 @@ func TestPackageIntelHandler_OperationErrorsPassThrough(t *testing.T) {
 	h := packageIntelHandler(&mockClient{})
 	_, _, err := h(t.Context(), nil, packageIntelArgs{Operation: "lookup_package"})
 	require.ErrorContains(t, err, "pass exactly one of purl or hash")
+	_, _, err = h(t.Context(), nil, packageIntelArgs{Operation: "vulnerability_packages"})
+	require.ErrorContains(t, err, "cve is required")
 }
 
 func servedTool(t *testing.T, srv *mcp.Server, name string) *mcp.Tool {

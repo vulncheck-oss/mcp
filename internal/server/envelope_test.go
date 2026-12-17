@@ -25,7 +25,7 @@ type envelopeCase struct {
 	run func(t *testing.T, rowCount int) *mcp.CallToolResult
 }
 
-// envelopeCases covers the twelve tools that call capResult — the same set
+// envelopeCases covers the tools that call capResult — the same set
 // TestResponseSizeContract enumerates, which is what makes "record-returning tool" a
 // definition in the code rather than a judgement call.
 func envelopeCases() []envelopeCase {
@@ -250,6 +250,27 @@ func envelopeCases() []envelopeCase {
 					},
 				}, func(vc client.Client) toolCall {
 					return call(packageIntelHandler(vc), packageIntelArgs{Operation: "files_batch", Hashes: []string{"abc"}})
+				})
+			},
+		},
+		{
+			name:      "package_intel vulnerability_packages",
+			paginates: true,
+			run: func(t *testing.T, n int) *mcp.CallToolResult {
+				rows := make([]client.VulnerablePackage, n)
+				for i := range rows {
+					rows[i] = client.VulnerablePackage{Purl: "pkg:deb/debian/a"}
+				}
+				next := "next"
+				return runTool(t, &mockClient{
+					packageIntelVulnerabilityPackagesFn: func(context.Context, client.VulnerabilityPackagesQuery) (*client.VulnerabilityPackagesResult, error) {
+						return &client.VulnerabilityPackagesResult{
+							Meta: client.VulnerabilityPackagesMeta{TotalDocuments: n, NextCursor: &next},
+							Data: rows,
+						}, nil
+					},
+				}, func(vc client.Client) toolCall {
+					return call(packageIntelHandler(vc), packageIntelArgs{Operation: "vulnerability_packages", CVE: "CVE-2024-1"})
 				})
 			},
 		},

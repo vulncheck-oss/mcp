@@ -64,6 +64,9 @@ func notCoveredNote(cov *client.PackageIntelCovers) string {
 		"this package"
 }
 
+// maxPageLimit is the API's largest page on every cursor-paged package-intel route.
+const maxPageLimit = 1000
+
 // moreFollowNote is attached to a cursor-paged package-intel page that is not the last.
 // These routes count only the records on the page (total_documents), never the whole set,
 // so unlike partialSetNote there is no total to report: the size of the rest is unknown.

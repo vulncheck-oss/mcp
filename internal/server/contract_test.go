@@ -244,6 +244,27 @@ func TestResponseSizeContract(t *testing.T) {
 			},
 		},
 		{
+			name: "package_intel vulnerability_packages",
+			run: func(t *testing.T) *mcp.CallToolResult {
+				// A kernel-sized CVE fetched at the largest page.
+				rows := make([]client.VulnerablePackage, maxPageLimit)
+				for i := range rows {
+					rows[i] = vulnerablePackage(i)
+				}
+				next := "c2"
+				return runTool(t, &mockClient{
+					packageIntelVulnerabilityPackagesFn: func(context.Context, client.VulnerabilityPackagesQuery) (*client.VulnerabilityPackagesResult, error) {
+						return &client.VulnerabilityPackagesResult{
+							Meta: client.VulnerabilityPackagesMeta{TotalDocuments: len(rows), NextCursor: &next},
+							Data: rows,
+						}, nil
+					},
+				}, func(vc client.Client) toolCall {
+					return call(packageIntelHandler(vc), packageIntelArgs{Operation: "vulnerability_packages", CVE: "CVE-2024-1", Limit: maxPageLimit})
+				})
+			},
+		},
+		{
 			name: "get_cpe_cves",
 			run: func(t *testing.T) *mcp.CallToolResult {
 				cves := make([]string, 40_000)
