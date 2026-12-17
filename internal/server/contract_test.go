@@ -206,6 +206,44 @@ func TestResponseSizeContract(t *testing.T) {
 			},
 		},
 		{
+			name: "package_intel find_files",
+			run: func(t *testing.T) *mcp.CallToolResult {
+				// A common file shipped by many package versions: its weight is in matches.
+				rec := fileRecord(1)
+				rec.Matches = make([]client.FileMatch, 2_000)
+				for i := range rec.Matches {
+					rec.Matches[i] = fileRecord(1).Matches[0]
+					rec.Matches[i].Purl = fmt.Sprintf("pkg:deb/debian/openssl@3.0.%d-1", i)
+				}
+				return runTool(t, &mockClient{
+					packageIntelFindFilesFn: func(context.Context, client.FileLookupQuery) (*client.FileLookupResult, error) {
+						return &client.FileLookupResult{Meta: client.FileLookupMeta{TotalDocuments: 1}, Data: []client.FileRecord{rec}}, nil
+					},
+				}, func(vc client.Client) toolCall {
+					return call(packageIntelHandler(vc), packageIntelArgs{Operation: "find_files", Hash: rec.SHA256})
+				})
+			},
+		},
+		{
+			name: "package_intel files_batch",
+			run: func(t *testing.T) *mcp.CallToolResult {
+				rows := make([]client.FileRecord, 500)
+				for i := range rows {
+					rows[i] = fileRecord(i)
+				}
+				return runTool(t, &mockClient{
+					packageIntelBatchFilesFn: func(context.Context, client.FileBatchRequest) (*client.FileBatchResult, error) {
+						return &client.FileBatchResult{
+							Meta: client.FileBatchMeta{TotalDocuments: len(rows), TotalSubmitted: len(rows), Matched: len(rows)},
+							Data: rows,
+						}, nil
+					},
+				}, func(vc client.Client) toolCall {
+					return call(packageIntelHandler(vc), packageIntelArgs{Operation: "files_batch", Hashes: []string{"aa"}})
+				})
+			},
+		},
+		{
 			name: "get_cpe_cves",
 			run: func(t *testing.T) *mcp.CallToolResult {
 				cves := make([]string, 40_000)

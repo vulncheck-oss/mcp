@@ -63,3 +63,10 @@ func notCoveredNote(cov *client.PackageIntelCovers) string {
 	return what + " is not covered by Package Intelligence, so an empty answer says nothing about " +
 		"this package"
 }
+
+// moreFollowNote is attached to a cursor-paged package-intel page that is not the last.
+// These routes count only the records on the page (total_documents), never the whole set,
+// so unlike partialSetNote there is no total to report: the size of the rest is unknown.
+const moreFollowNote = "more records follow this page and the API does not say how many, so total " +
+	"counts this page only; do not report these rows as the whole set. To reach the rest, pass " +
+	"next_cursor back as cursor"
