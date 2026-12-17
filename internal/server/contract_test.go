@@ -169,6 +169,43 @@ func TestResponseSizeContract(t *testing.T) {
 			},
 		},
 		{
+			name: "package_intel lookup_package",
+			run: func(t *testing.T) *mcp.CallToolResult {
+				// One package version whose weight is in its vulnerability list, as an old
+				// distro package with thousands of stated CVEs is.
+				pv := packageVersionRow("pkg:deb/debian/linux@4.19.0-1?distro=debian-10", 3_000)
+				return runTool(t, &mockClient{
+					packageIntelLookupPackageFn: func(context.Context, client.PackageLookupQuery) (*client.PackageLookupResult, error) {
+						return &client.PackageLookupResult{
+							Meta: client.PackageLookupMeta{TotalDocuments: 1, Match: "exact", Decided: true},
+							Data: []client.PackageVersion{pv},
+						}, nil
+					},
+				}, func(vc client.Client) toolCall {
+					return call(packageIntelHandler(vc), packageIntelArgs{Operation: "lookup_package", Purl: pv.Purl})
+				})
+			},
+		},
+		{
+			name: "package_intel packages_batch",
+			run: func(t *testing.T) *mcp.CallToolResult {
+				rows := make([]client.PackageVersion, 100)
+				for i := range rows {
+					rows[i] = packageVersionRow(fmt.Sprintf("pkg:npm/package%d@1.0.0", i), 40)
+				}
+				return runTool(t, &mockClient{
+					packageIntelBatchPackagesFn: func(context.Context, client.PackageBatchRequest) (*client.PackageBatchResult, error) {
+						return &client.PackageBatchResult{
+							Meta: client.PackageBatchMeta{TotalDocuments: len(rows), TotalSubmitted: len(rows), Matched: len(rows)},
+							Data: rows,
+						}, nil
+					},
+				}, func(vc client.Client) toolCall {
+					return call(packageIntelHandler(vc), packageIntelArgs{Operation: "packages_batch", Purls: []string{"pkg:npm/x@1"}})
+				})
+			},
+		},
+		{
 			name: "get_cpe_cves",
 			run: func(t *testing.T) *mcp.CallToolResult {
 				cves := make([]string, 40_000)
@@ -396,4 +433,18 @@ func nvdRows[T any](t *testing.T, n int, build func(i int) map[string]any) []T {
 		require.NoError(t, json.Unmarshal(mustMarshal(t, build(i)), &rows[i]))
 	}
 	return rows
+}
+
+// packageVersionRow builds a package-intel record whose weight is in its vulnerability list.
+func packageVersionRow(purl string, vulns int) client.PackageVersion {
+	pv := client.PackageVersion{Purl: purl, Ecosystem: "debian", Kind: "os", Name: "linux", Version: "1"}
+	pv.Vulnerabilities = make([]client.PackageVulnerability, vulns)
+	for i := range pv.Vulnerabilities {
+		pv.Vulnerabilities[i] = client.PackageVulnerability{
+			ID: fmt.Sprintf("CVE-2024-%05d", i), Aliases: []string{fmt.Sprintf("DSA-%05d-1", i)},
+			Status: "affected", Source: "debian-security-tracker",
+			Remediations: []client.Remediation{{Category: "no_fix_planned", Reason: "minor_issue"}},
+		}
+	}
+	return pv
 }
