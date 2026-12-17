@@ -89,6 +89,14 @@ func TestPackageIntelHandler_Routes(t *testing.T) {
 			got = q
 			return &client.VulnerabilityPackagesResult{}, nil
 		},
+		packageIntelListEcosystemsFn: func(_ context.Context, kind string) (*client.EcosystemsResult, error) {
+			got = kind
+			return &client.EcosystemsResult{}, nil
+		},
+		packageIntelGetEcosystemFn: func(_ context.Context, eco string) (*client.EcosystemResult, error) {
+			got = eco
+			return &client.EcosystemResult{Data: client.Ecosystem{ID: eco}}, nil
+		},
 	}
 
 	tests := []struct {
@@ -115,7 +123,9 @@ func TestPackageIntelHandler_Routes(t *testing.T) {
 			packageIntelArgs{Operation: "vulnerability_packages", CVE: "CVE-2024-1", Ecosystem: "debian,ubuntu", Release: "12", Binary: true, Limit: 5},
 			client.VulnerabilityPackagesQuery{ID: "CVE-2024-1", Ecosystem: "debian,ubuntu", Release: "12", Binary: true, Limit: 5},
 		},
-		{packageIntelArgs{Operation: " Lookup_Package ", Purl: "pkg:npm/a@1"}, client.PackageLookupQuery{Purl: "pkg:npm/a@1"}},
+		{packageIntelArgs{Operation: "list_ecosystems", Kind: "os"}, "os"},
+		{packageIntelArgs{Operation: "get_ecosystem", Ecosystem: "rhel"}, "rhel"},
+		{packageIntelArgs{Operation: " Get_Ecosystem ", Ecosystem: "npm"}, "npm"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.args.Operation, func(t *testing.T) {
@@ -135,8 +145,11 @@ func TestPackageIntelHandler_Routes(t *testing.T) {
 func TestPackageIntelHandler_RefusesArgumentsTheOperationDoesNotTake(t *testing.T) {
 	h := packageIntelHandler(&mockClient{})
 
-	_, _, err := h(t.Context(), nil, packageIntelArgs{Operation: "packages_batch", Purls: []string{"pkg:npm/a@1"}, Release: "12", Arch: "amd64"})
-	require.EqualError(t, err, "packages_batch does not take arch, release; it takes purls, hashes, algorithm, status, entitlements")
+	_, _, err := h(t.Context(), nil, packageIntelArgs{Operation: "files_batch", Hashes: []string{"ab"}, Purl: "pkg:npm/a@1", Kind: "os"})
+	require.EqualError(t, err, "files_batch does not take kind, purl; it takes hashes, tier")
+
+	_, _, err = h(t.Context(), nil, packageIntelArgs{Operation: "list_ecosystems", Binary: true})
+	require.EqualError(t, err, "list_ecosystems does not take binary; it takes kind")
 }
 
 func TestPackageIntelHandler_UnknownOperation(t *testing.T) {

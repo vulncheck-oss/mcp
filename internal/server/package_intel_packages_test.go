@@ -55,7 +55,7 @@ func TestPackageIntelLookupPackage(t *testing.T) {
 			args:      packageIntelLookupPackageArgs{Purl: "pkg:deb/debian/openssl@1?distro=debian-7", Release: "7"},
 			meta:      client.PackageLookupMeta{Match: "none", Coverage: &client.PackageIntelCovers{Ecosystem: "debian", Release: "7", Covered: false}},
 			wantQuery: client.PackageLookupQuery{Purl: "pkg:deb/debian/openssl@1?distro=debian-7", Release: "7"},
-			wantNotes: []string{"debian release 7 is not covered by Package Intelligence, so an empty answer says nothing about this package"},
+			wantNotes: []string{"debian release 7 is not covered by Package Intelligence, so an empty answer says nothing about this package; package_intel with operation list_ecosystems lists what is covered"},
 		},
 		{
 			name: "hash lookup passes every filter and flags undetermined CVEs",

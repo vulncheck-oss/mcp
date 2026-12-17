@@ -70,24 +70,20 @@ type VulnerablePackage struct {
 }
 
 // Ecosystem is one catalog row. Entitled says whether the calling token may look it up;
-// the catalog itself answers with any token.
+// the catalog itself answers with any token. Features maps each lookup (package_lookup,
+// reverse_lookup, browse) to whether it answers for the ecosystem today; it is a map
+// because the API adds a key when a new lookup starts answering, and a struct would drop
+// it.
 type Ecosystem struct {
 	ID            string             `json:"id"`
 	Kind          string             `json:"kind"`
 	PurlTypes     []string           `json:"purl_types"`
-	Features      EcosystemFeatures  `json:"features"`
+	Features      map[string]bool    `json:"features"`
 	Entitled      bool               `json:"entitled"`
 	Entitlements  []string           `json:"entitlements,omitempty"`
 	LastPublished string             `json:"last_published,omitempty"`
 	PackageCount  int                `json:"package_count,omitempty"`
 	Releases      []EcosystemRelease `json:"releases,omitempty"`
-}
-
-// EcosystemFeatures says which lookups an ecosystem supports.
-type EcosystemFeatures struct {
-	PackageLookup bool `json:"package_lookup"`
-	ReverseLookup bool `json:"reverse_lookup"`
-	Browse        bool `json:"browse"`
 }
 
 // EcosystemRelease is a distro release id, spelled as the release parameters take it.

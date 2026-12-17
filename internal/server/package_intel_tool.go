@@ -33,7 +33,7 @@ type packageIntelArgs struct {
 	Hashes       []string `json:"hashes,omitempty"       jsonschema:"packages_batch: artifact checksums, at most 500. files_batch: file digests, at most 500, algorithms may be mixed"`
 	Algorithm    string   `json:"algorithm,omitempty"    jsonschema:"lookup_package, packages_batch, find_files: md5, sha1, sha256, sha512, or blake2b-256 (packages only). Normally inferred from the digest length"`
 	CVE          string   `json:"cve,omitempty"          jsonschema:"vulnerability_packages (required): the CVE ID. find_files: alone, every file evidencing it, a page at a time; with hash or purl, keeps only the matches naming it"`
-	Ecosystem    string   `json:"ecosystem,omitempty"    jsonschema:"vulnerability_packages: comma-separated ids to answer from, recommended for CVEs affecting many packages such as Linux kernel CVEs. find_files: keep only matches in this ecosystem"`
+	Ecosystem    string   `json:"ecosystem,omitempty"    jsonschema:"get_ecosystem (required): an id or alias, e.g. 'debian', 'npm', 'rhel'. vulnerability_packages: comma-separated ids to answer from, recommended for CVEs affecting many packages such as Linux kernel CVEs. find_files: keep only matches in this ecosystem"`
 	Release      string   `json:"release,omitempty"      jsonschema:"lookup_package, vulnerability_packages: a distro release, e.g. '12', '9', '22.04', 'leap-15.6'. Not a codename ('bookworm') or dist tag ('el9')"`
 	Arch         string   `json:"arch,omitempty"         jsonschema:"lookup_package: narrow artifacts to one architecture, e.g. 'amd64'"`
 	PackageType  string   `json:"package_type,omitempty" jsonschema:"lookup_package: source or binary, where a distro distinguishes them"`
@@ -41,6 +41,7 @@ type packageIntelArgs struct {
 	Entitlements string   `json:"entitlements,omitempty" jsonschema:"lookup_package, packages_batch, vulnerability_packages: comma-separated paid channels the user can install from, e.g. 'ubuntu-pro' or 'ubuntu-pro:esm-infra,freexian-elts'; their fixes then count toward fixed_version and upgrade"`
 	Binary       bool     `json:"binary,omitempty"       jsonschema:"vulnerability_packages: one row per binary package instead of per source package (distros)"`
 	Tier         string   `json:"tier,omitempty"         jsonschema:"find_files, files_batch: comma-separated evidence tiers: fix-commit, distro-patch, version-diff, whole-release. Default: fix-commit,distro-patch, the strongest evidence. Add the others to widen a search that found nothing"`
+	Kind         string   `json:"kind,omitempty"         jsonschema:"list_ecosystems: language or os. Omit for both"`
 	Cursor       string   `json:"cursor,omitempty"       jsonschema:"vulnerability_packages, and find_files by cve alone: next_cursor from the previous page"`
 	Limit        int      `json:"limit,omitempty"        jsonschema:"vulnerability_packages (default 40), and find_files by cve alone (default 25): rows per page, max 1000"`
 }
@@ -78,6 +79,8 @@ var packageIntelOperations = []packageIntelOperation{
 	packageIntelOp("find_files", packageIntelFindFilesHandler),
 	packageIntelOp("files_batch", packageIntelFilesBatchHandler),
 	packageIntelOp("vulnerability_packages", packageIntelVulnerabilityPackagesHandler),
+	packageIntelOp("list_ecosystems", packageIntelListEcosystemsHandler),
+	packageIntelOp("get_ecosystem", packageIntelGetEcosystemHandler),
 }
 
 // packageIntelDescription is the whole of what a model reads before choosing an operation,
@@ -97,6 +100,8 @@ const packageIntelDescription = "VulnCheck Package Intelligence: vulnerabilities
 	"- files_batch: up to 500 file hashes in one call.\n" +
 	"- vulnerability_packages: the packages a cve affects across ecosystems, with each ecosystem's status, fixed " +
 	"version and remediations. Cursor-paged; coverage says which ecosystems answered.\n" +
+	"- list_ecosystems: the covered ecosystems, their purl types, releases and freshness.\n" +
+	"- get_ecosystem: one ecosystem by id or alias.\n" +
 	"An empty answer is clean only when decided is true and the ecosystem is covered; read notes before reporting " +
 	"a package or file as unaffected. " + packageIntelSubscriptionClause
 
