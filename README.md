@@ -50,3 +50,8 @@ make snapshot   # cross-compile all platforms via GoReleaser → dist/
 make test       # run tests
 make lint       # run golangci-lint
 ```
+
+To point the server at a different API host (staging, or a local API), set
+`VULNCHECK_API_BASE_URL`, for example `https://staging.example.com`. It applies to every
+tool. It must be `https`, except for `localhost` or a loopback address. Any other value is
+ignored, and the server uses `https://api.vulncheck.com`.

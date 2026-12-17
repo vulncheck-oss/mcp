@@ -32,6 +32,15 @@ type mockClient struct {
 	searchNVDCPEsFn       func(ctx context.Context, q client.NVDCPEsQuery) (*client.NVDResult[vulncheck.NvdcpesNvdCpe], error)
 	searchNVDCPEMatchFn   func(ctx context.Context, q client.NVDCPEMatchQuery) (*client.NVDResult[vulncheck.NvdcpematchNvdMatchString], error)
 	searchNVDSourcesFn    func(ctx context.Context, q client.NVDSourcesQuery) (*client.NVDResult[vulncheck.NvdsourceNvdSource], error)
+
+	packageIntelLookupPackageFn         func(ctx context.Context, q client.PackageLookupQuery) (*client.PackageLookupResult, error)
+	packageIntelBatchPackagesFn         func(ctx context.Context, req client.PackageBatchRequest) (*client.PackageBatchResult, error)
+	packageIntelFindFilesFn             func(ctx context.Context, q client.FileLookupQuery) (*client.FileLookupResult, error)
+	packageIntelBatchFilesFn            func(ctx context.Context, req client.FileBatchRequest) (*client.FileBatchResult, error)
+	packageIntelVulnerabilityPackagesFn func(ctx context.Context, q client.VulnerabilityPackagesQuery) (*client.VulnerabilityPackagesResult, error)
+	packageIntelListEcosystemsFn        func(ctx context.Context, kind string) (*client.EcosystemsResult, error)
+	packageIntelGetEcosystemFn          func(ctx context.Context, eco string) (*client.EcosystemResult, error)
+	packageIntelStatusFn                func(ctx context.Context) (*client.PackageIntelStatusResult, error)
 }
 
 func (m *mockClient) ListIndices(ctx context.Context, view string) ([]client.Entry, error) {
@@ -128,4 +137,36 @@ func (m *mockClient) SearchNVDCPEMatch(ctx context.Context, q client.NVDCPEMatch
 
 func (m *mockClient) SearchNVDSources(ctx context.Context, q client.NVDSourcesQuery) (*client.NVDResult[vulncheck.NvdsourceNvdSource], error) {
 	return m.searchNVDSourcesFn(ctx, q)
+}
+
+func (m *mockClient) PackageIntelLookupPackage(ctx context.Context, q client.PackageLookupQuery) (*client.PackageLookupResult, error) {
+	return m.packageIntelLookupPackageFn(ctx, q)
+}
+
+func (m *mockClient) PackageIntelBatchPackages(ctx context.Context, req client.PackageBatchRequest) (*client.PackageBatchResult, error) {
+	return m.packageIntelBatchPackagesFn(ctx, req)
+}
+
+func (m *mockClient) PackageIntelFindFiles(ctx context.Context, q client.FileLookupQuery) (*client.FileLookupResult, error) {
+	return m.packageIntelFindFilesFn(ctx, q)
+}
+
+func (m *mockClient) PackageIntelBatchFiles(ctx context.Context, req client.FileBatchRequest) (*client.FileBatchResult, error) {
+	return m.packageIntelBatchFilesFn(ctx, req)
+}
+
+func (m *mockClient) PackageIntelVulnerabilityPackages(ctx context.Context, q client.VulnerabilityPackagesQuery) (*client.VulnerabilityPackagesResult, error) {
+	return m.packageIntelVulnerabilityPackagesFn(ctx, q)
+}
+
+func (m *mockClient) PackageIntelListEcosystems(ctx context.Context, kind string) (*client.EcosystemsResult, error) {
+	return m.packageIntelListEcosystemsFn(ctx, kind)
+}
+
+func (m *mockClient) PackageIntelGetEcosystem(ctx context.Context, eco string) (*client.EcosystemResult, error) {
+	return m.packageIntelGetEcosystemFn(ctx, eco)
+}
+
+func (m *mockClient) PackageIntelStatus(ctx context.Context) (*client.PackageIntelStatusResult, error) {
+	return m.packageIntelStatusFn(ctx)
 }

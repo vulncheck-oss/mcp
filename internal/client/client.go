@@ -2,7 +2,13 @@ package client
 
 import (
 	"context"
+	"log"
+	"net"
 	"net/http"
+	"net/url"
+	"os"
+	"strings"
+	"sync"
 	"time"
 
 	vulncheck "github.com/vulncheck-oss/sdk-go-v2/v2"
@@ -37,6 +43,15 @@ type Client interface {
 	SearchNVDCPEs(ctx context.Context, q NVDCPEsQuery) (*NVDResult[vulncheck.NvdcpesNvdCpe], error)
 	SearchNVDCPEMatch(ctx context.Context, q NVDCPEMatchQuery) (*NVDResult[vulncheck.NvdcpematchNvdMatchString], error)
 	SearchNVDSources(ctx context.Context, q NVDSourcesQuery) (*NVDResult[vulncheck.NvdsourceNvdSource], error)
+	// Package Intelligence API (/package-intel/v1)
+	PackageIntelLookupPackage(ctx context.Context, q PackageLookupQuery) (*PackageLookupResult, error)
+	PackageIntelBatchPackages(ctx context.Context, req PackageBatchRequest) (*PackageBatchResult, error)
+	PackageIntelFindFiles(ctx context.Context, q FileLookupQuery) (*FileLookupResult, error)
+	PackageIntelBatchFiles(ctx context.Context, req FileBatchRequest) (*FileBatchResult, error)
+	PackageIntelVulnerabilityPackages(ctx context.Context, q VulnerabilityPackagesQuery) (*VulnerabilityPackagesResult, error)
+	PackageIntelListEcosystems(ctx context.Context, kind string) (*EcosystemsResult, error)
+	PackageIntelGetEcosystem(ctx context.Context, eco string) (*EcosystemResult, error)
+	PackageIntelStatus(ctx context.Context) (*PackageIntelStatusResult, error)
 }
 
 // VulncheckClient is the concrete client backed by the VulnCheck public API.
@@ -48,17 +63,79 @@ type VulncheckClient struct {
 	userAgent string
 }
 
-// New returns a VulncheckClient ready to use against the VulnCheck public API.
+const (
+	defaultBaseURL = "https://api.vulncheck.com"
+	// baseURLEnv overrides the API base URL, for pointing the server at a staging or
+	// local API. It applies to the SDK and the raw HTTP calls alike, so the two never
+	// reach different hosts with the same token.
+	baseURLEnv = "VULNCHECK_API_BASE_URL"
+)
+
+// New returns a VulncheckClient ready to use against the VulnCheck public API, or the
+// base URL named by VULNCHECK_API_BASE_URL.
 func New(token, version string) *VulncheckClient {
 	ua := "vulncheck-mcp/" + version
+	raw := os.Getenv(baseURLEnv)
+	base := resolveBaseURL(raw)
+	if strings.TrimSpace(raw) != "" && base == defaultBaseURL && strings.TrimRight(strings.TrimSpace(raw), "/") != defaultBaseURL {
+		warnRejectedBaseURL.Do(func() {
+			log.Printf("warning: ignoring %s=%q: it must be an https URL, or http on a loopback address, "+ //nolint:gosec // G706: operator-set env value, %q escapes control characters
+				"with no query or fragment; using %s", baseURLEnv, raw, defaultBaseURL)
+		})
+	}
 	cfg := vulncheck.NewConfiguration()
 	cfg.UserAgent = ua
+	if base != defaultBaseURL {
+		pointSDKAt(cfg, base)
+	}
 	return &VulncheckClient{
 		sdk:       vulncheck.NewAPIClient(cfg),
 		http:      &http.Client{Timeout: 30 * time.Second},
-		baseURL:   "https://api.vulncheck.com",
+		baseURL:   base,
 		token:     token,
 		userAgent: ua,
+	}
+}
+
+// warnRejectedBaseURL warns once per process: in HTTP mode a client is built per request.
+var warnRejectedBaseURL sync.Once
+
+// resolveBaseURL returns the override when it is a usable base URL, else the default. The
+// bearer token goes wherever this points, so plain http is accepted only for loopback.
+func resolveBaseURL(raw string) string {
+	raw = strings.TrimRight(strings.TrimSpace(raw), "/")
+	if raw == "" {
+		return defaultBaseURL
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || u.RawQuery != "" || u.Fragment != "" {
+		return defaultBaseURL
+	}
+	switch u.Scheme {
+	case "https":
+		return raw
+	case "http":
+		if isLoopback(u.Hostname()) {
+			return raw
+		}
+	}
+	return defaultBaseURL
+}
+
+func isLoopback(host string) bool {
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+// pointSDKAt replaces every server the generated SDK would use, including its
+// per-operation servers, with base.
+func pointSDKAt(cfg *vulncheck.Configuration, base string) {
+	cfg.Servers = vulncheck.ServerConfigurations{{URL: base}}
+	for op := range cfg.OperationServers {
+		cfg.OperationServers[op] = vulncheck.ServerConfigurations{{URL: base}}
 	}
 }
 
