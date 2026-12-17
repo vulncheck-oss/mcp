@@ -13,10 +13,22 @@ type searchPURLsArgs struct {
 	PURLs []string `json:"purls" jsonschema:"Package URLs, e.g. 'pkg:hex/coherence@0.1.2'"`
 }
 
+// searchPURLsDescription says what /v3/purls leaves out. It returns a row only for a
+// purl with known vulnerabilities, so a purl missing from data may be clean, unknown to
+// VulnCheck or not a real package, and a malicious or typosquatted package with no CVE is
+// missing too: its research_attributes are filled only on rows that also carry CVEs. A
+// model that reads a missing row as "clean" would call such a package safe to install.
+const searchPURLsDescription = "Return known-vulnerability (CVE) findings for one or more Package URLs (PURLs). " +
+	"Each result includes associated CVEs and vulnerability details. " +
+	"Only purls with known vulnerabilities get a row. A purl missing from the results is not confirmed clean: " +
+	"it may have no known CVEs, be unknown to VulnCheck, or not exist. " +
+	"Does not report malicious, typosquatted, hijackable or abandoned packages that have no CVEs, " +
+	"so it cannot answer whether a package is safe to install."
+
 var SearchPURLsTool = &mcp.Tool{
 	Name:        "search_purls",
 	Title:       "Search Package URLs",
-	Description: "Return vulnerability findings for one or more Package URLs (PURLs). Each result includes associated CVEs and vulnerability details.",
+	Description: searchPURLsDescription,
 	Annotations: &mcp.ToolAnnotations{
 		ReadOnlyHint: true,
 	},

@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -148,4 +149,85 @@ func TestServerInstructions_RoutesExposureQuestionsAwayFromSearchCVE(t *testing.
 		assert.Contains(t, serverInstructions, "return a sample")
 		assert.Contains(t, serverInstructions, "report total rather than counting the rows returned")
 	})
+}
+
+// TestServerInstructions_PackageIntelFollowsTheSwitch guards that the instructions never name a
+// tool the server does not offer: the package paragraph rides with the switchable tool.
+func TestServerInstructions_PackageIntelFollowsTheSwitch(t *testing.T) {
+	t.Run("off", func(t *testing.T) {
+		t.Setenv(packageIntelEnv, "false")
+		assert.Equal(t, serverInstructions, instructions())
+		assert.NotContains(t, instructions(), "package_intel")
+		assert.NotContains(t, serverInstructions, "package_intel", "the base instructions must not name the switchable tool")
+	})
+
+	t.Run("on by default, and served to clients", func(t *testing.T) {
+		t.Setenv(packageIntelEnv, "")
+		assert.Contains(t, instructions(), packageIntelInstructions)
+		assert.True(t, strings.HasPrefix(instructions(), serverInstructions), "the base routing is unchanged")
+		assert.Equal(t, instructions(), servedInstructions(t, New(&mockClient{}, "test", nil)))
+	})
+}
+
+// TestServerInstructions_RoutesPackageQuestions guards the split between the three package
+// tools by question, and the 402 fallback that keeps search_purls on v3.
+func TestServerInstructions_RoutesPackageQuestions(t *testing.T) {
+	p := packageIntelInstructions
+
+	t.Run("names each tool family and what it answers", func(t *testing.T) {
+		for _, s := range []string{"package_intel", "search_purls", "v4_search_advisory"} {
+			assert.Contains(t, p, s)
+		}
+		assert.Contains(t, p, "Its operation argument picks the question")
+		assert.Contains(t, p, "malicious, typosquatted, hijackable, abandoned or end of life")
+		assert.Contains(t, p, "the CVE findings for a Package URL")
+		assert.Contains(t, p, "the advisory documents themselves")
+		assert.Contains(t, p, "Do not call more than one of these for the same question to cross-check it")
+	})
+
+	t.Run("says what a 402 means and where to go instead", func(t *testing.T) {
+		assert.Contains(t, p, "HTTP 402")
+		assert.Contains(t, p, "do not retry it with another operation or ecosystem")
+		assert.Contains(t, p, "This is not the NVD refusal described above",
+			"the base instructions send a 402 to search_nvd_*; a package 402 must not follow that rule")
+		assert.Contains(t, p, "Works without the Package Intelligence subscription",
+			"search_purls is the route for a token without the subscription")
+	})
+
+	t.Run("sends safety questions to package-intel, not search_purls", func(t *testing.T) {
+		assert.Contains(t, p, "a missing row is not a clean answer")
+		assert.Contains(t, p, `send "is this package safe to install" questions to package_intel (lookup_package`)
+		assert.Contains(t, p, "a package missing from search_purls results is not confirmed clean",
+			"the 402 fallback must not turn search_purls into a safety check")
+	})
+}
+
+// TestSearchPURLsDescription_SaysWhatItLeavesOut guards the limits of /v3/purls in the
+// description every client sees, whether or not the package_intel tool is on: it
+// returns rows only for purls with CVEs, and no reputation flags for the rest.
+func TestSearchPURLsDescription_SaysWhatItLeavesOut(t *testing.T) {
+	d := SearchPURLsTool.Description
+	assert.Contains(t, d, "Only purls with known vulnerabilities get a row")
+	assert.Contains(t, d, "is not confirmed clean")
+	assert.Contains(t, d, "be unknown to VulnCheck, or not exist")
+	assert.Contains(t, d, "malicious, typosquatted, hijackable or abandoned")
+	assert.NotContains(t, d, "package_intel", "the description is served when the package_intel tool is off")
+}
+
+func TestSearchPURLsFallbacks_CarryTheCaveat(t *testing.T) {
+	assert.Contains(t, roleRequiredHint, searchPURLsCaveat)
+	assert.Contains(t, noneEntitledNote, searchPURLsCaveat)
+}
+
+func servedInstructions(t *testing.T, srv *mcp.Server) string {
+	t.Helper()
+	serverTransport, clientTransport := mcp.NewInMemoryTransports()
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go srv.Run(ctx, serverTransport) //nolint:errcheck
+
+	session, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "0"}, nil).Connect(ctx, clientTransport, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, session.Close()) })
+	return session.InitializeResult().Instructions
 }
