@@ -21,13 +21,14 @@ type PackageLookupQuery struct {
 }
 
 // PackageBatchRequest is the body of POST /package-intel/v1/packages/batch: at least one
-// of Purls (up to 100) or Hashes (up to 1,000).
+// of Purls (up to 100) or Hashes (up to 1,000). Status and Entitlements are arrays in the
+// body; the API still takes one comma-separated string, but only until v2.
 type PackageBatchRequest struct {
 	Purls        []string `json:"purls,omitempty"`
 	Hashes       []string `json:"hashes,omitempty"`
 	Algorithm    string   `json:"algorithm,omitempty"`
-	Status       string   `json:"status,omitempty"`
-	Entitlements string   `json:"entitlements,omitempty"`
+	Status       []string `json:"status,omitempty"`
+	Entitlements []string `json:"entitlements,omitempty"`
 }
 
 // PackageLookupMeta is _meta of GET /packages. An empty data[] is never silent: Decided

@@ -134,7 +134,7 @@ func TestPackageIntelBatchPackages(t *testing.T) {
 
 		b, err := io.ReadAll(r.Body)
 		require.NoError(t, err)
-		assert.JSONEq(t, `{"purls":["pkg:npm/lodash@4.17.11","pkg:npm/nope@1.0.0"],"status":"all"}`, string(b),
+		assert.JSONEq(t, `{"purls":["pkg:npm/lodash@4.17.11","pkg:npm/nope@1.0.0"],"status":["affected","fixed"]}`, string(b),
 			"empty fields are omitted so the API defaults apply")
 
 		return rawResp(http.StatusOK, `{
@@ -149,7 +149,7 @@ func TestPackageIntelBatchPackages(t *testing.T) {
 
 	res, err := vc.PackageIntelBatchPackages(t.Context(), PackageBatchRequest{
 		Purls:  []string{"pkg:npm/lodash@4.17.11", "pkg:npm/nope@1.0.0"},
-		Status: "all",
+		Status: []string{"affected", "fixed"},
 	})
 	require.NoError(t, err)
 	assert.Equal(t, 2, res.Meta.TotalSubmitted)

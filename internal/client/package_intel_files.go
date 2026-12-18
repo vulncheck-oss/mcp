@@ -23,10 +23,11 @@ type FileLookupQuery struct {
 	Limit     int // 1..1000, 100 by default; 0 leaves it to the API
 }
 
-// FileBatchRequest is the body of POST /package-intel/v1/files/batch.
+// FileBatchRequest is the body of POST /package-intel/v1/files/batch. Tier is an array in
+// the body; the API still takes one comma-separated string, but only until v2.
 type FileBatchRequest struct {
 	Hashes []string `json:"hashes"`
-	Tier   string   `json:"tier,omitempty"`
+	Tier   []string `json:"tier,omitempty"`
 }
 
 // FileLookupMeta is _meta of GET /files. NextCursor and Limit are present only in the CVE

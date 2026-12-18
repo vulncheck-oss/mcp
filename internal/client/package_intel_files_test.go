@@ -87,7 +87,7 @@ func TestPackageIntelBatchFiles(t *testing.T) {
 		assert.Equal(t, "application/json", r.Header.Get("Content-Type"))
 		b, err := io.ReadAll(r.Body)
 		require.NoError(t, err)
-		assert.JSONEq(t, `{"hashes":["aa","ff"]}`, string(b))
+		assert.JSONEq(t, `{"hashes":["aa","ff"],"tier":["fix-commit","version-diff"]}`, string(b))
 
 		return rawResp(http.StatusOK, `{
 		  "_benchmark": 0.01,
@@ -97,7 +97,7 @@ func TestPackageIntelBatchFiles(t *testing.T) {
 		}`), nil
 	})
 
-	res, err := vc.PackageIntelBatchFiles(t.Context(), FileBatchRequest{Hashes: []string{"aa", "ff"}})
+	res, err := vc.PackageIntelBatchFiles(t.Context(), FileBatchRequest{Hashes: []string{"aa", "ff"}, Tier: []string{"fix-commit", "version-diff"}})
 	require.NoError(t, err)
 	assert.Equal(t, 2, res.Meta.TotalSubmitted)
 	assert.Equal(t, []string{"ff"}, res.Meta.Unmatched)

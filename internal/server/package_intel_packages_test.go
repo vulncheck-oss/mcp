@@ -166,10 +166,10 @@ func TestPackageIntelPackagesBatch(t *testing.T) {
 		},
 	}
 
-	args := packageIntelPackagesBatchArgs{Purls: []string{"pkg:npm/lodash@4.17.11", "pkg:npm/nope@1"}, Status: "all", Entitlements: "x"}
+	args := packageIntelPackagesBatchArgs{Purls: []string{"pkg:npm/lodash@4.17.11", "pkg:npm/nope@1"}, Status: "affected, fixed,", Entitlements: "x"}
 	result, _, err := packageIntelPackagesBatchHandler(mock)(t.Context(), nil, args)
 	require.NoError(t, err)
-	assert.Equal(t, client.PackageBatchRequest{Purls: args.Purls, Status: "all", Entitlements: "x"}, got)
+	assert.Equal(t, client.PackageBatchRequest{Purls: args.Purls, Status: []string{"affected", "fixed"}, Entitlements: []string{"x"}}, got)
 
 	out := decodePayload(t, result)
 	assert.Equal(t, json.Number("2"), out["submitted"])
