@@ -3,7 +3,7 @@ module github.com/vulncheck-oss/mcp
 go 1.26.0
 
 require (
-	github.com/google/jsonschema-go v0.4.3
+	github.com/google/jsonschema-go v0.4.4
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/stretchr/testify v1.12.1
 	github.com/vulncheck-oss/sdk-go-v2/v2 v2.2.2
