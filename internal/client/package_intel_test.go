@@ -31,7 +31,7 @@ func TestPackageIntel_RequestHeaders(t *testing.T) {
 
 	_, err := vc.PackageIntelListEcosystems(t.Context(), "")
 	require.NoError(t, err)
-	assert.Equal(t, "https://api.vulncheck.com/package-intel/v1/ecosystems", got.URL.String())
+	assert.Equal(t, "https://api.vulncheck.com/v4/package/ecosystem", got.URL.String())
 	assert.Equal(t, "Bearer test-token", got.Header.Get("Authorization"))
 	assert.Equal(t, "vulncheck-mcp/test", got.Header.Get("User-Agent"))
 	assert.Equal(t, "application/json", got.Header.Get("Accept"))
