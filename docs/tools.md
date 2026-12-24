@@ -25,8 +25,9 @@ says so in `notes`. Check `notes` and `next_cursor` for the route rather than as
 rather than API records, so it bounds itself and stays outside the byte budget below.
 
 **Not yet covered:** the catalogue tools — `list_indices`, `list_backups`,
-`v4_list_advisories`, `v4_list_advisory_backups` — return `{data, total}` with no `returned`
-or `notes`, and are not size-bounded. `list_c2_hostnames` and `list_c2_tags` are further out
+`v4_list_advisories`, `v4_list_advisory_backups` — return `{data, total}` with no `returned`,
+and are not size-bounded. Of them only `v4_list_advisory_backups` carries `notes`, when it
+leaves out Package Intelligence backups. `list_c2_hostnames` and `list_c2_tags` are further out
 still: they return raw newline-delimited text, so they carry no envelope and no size bound at
 all. `list_backups` is the one to know about: it returns every backup with its title, about
 60 KB, with no way to ask for names only (and far more with `view=full`). Tracked separately from the envelope work.
@@ -264,6 +265,7 @@ unknown, not clean.
 | `vulnerability_packages` | `cve`; `ecosystem`, `release`, `status`, `entitlements`, `binary`, `cursor`, `limit` | List the packages a CVE affects across every covered ecosystem, one row per package, with what the ecosystem states for it, the fixed version, the affected range and remediations. `ecosystem` is recommended for CVEs affecting many packages, such as kernel CVEs. Cursor-paged: `limit` defaults to 40, maximum 1,000. `coverage` lists every ecosystem asked about, and `notes` names the ones that were not searched. |
 | `list_ecosystems` | `kind` (`language` or `os`) | List the covered ecosystems: id, purl types, which lookups answer for each, package count, last publication, and for distros the releases covered. **Works with any token.** `entitled` is the same on every row: whether this token has the subscription the lookups need. `notes` warns when it is false, and names ecosystems last published more than seven days ago. |
 | `get_ecosystem` | `ecosystem` | Return one ecosystem by id or alias (`rhel`, `almalinux`, `opensuse`, …): the same fields, including the paid channels its fixes can come from, spelled as `entitlements` takes them. **Works with any token.** |
+| `get_backup` | `ecosystem` | Return pre-signed URLs to download one ecosystem's whole dataset as a zip, with its `sha256` (`GET /v4/backup/{id}-packages`). Takes an id or alias: the backup is named after the catalog id only, so the operation resolves the argument with `get_ecosystem` first. An ecosystem whose catalog row has `features.browse: false` has no backup and is refused before the request. `available: false` means no dataset is published yet, not a refusal. |
 
 ## Advisories (v4)
 
@@ -272,7 +274,7 @@ unknown, not clean.
 | `list_recent_advisories` | Summarise which advisories were published or updated over a time window — the answer to "what changed recently". Returns a compact digest of identity, provenance and timing rather than full records, so a page costs a fraction of the underlying data. Defaults to the last 24 hours; optionally scoped to one feed, vendor or product. Reports which feeds the page came from, and flags when a single feed dominates it. Follow up with `v4_search_advisory` and a `cve_id` for a record in full. |
 | `v4_list_advisories` | List all available VulnCheck advisory feeds, each with its name and title. Call this first to discover which advisory names can be passed to `v4_search_advisory`. `view=full` adds each feed's `description`. A feed only v4 serves has no title or description yet. |
 | `v4_search_advisory` | Search VulnCheck v4 advisory feeds. Filter by advisory name, CVE ID, vendor, product, version, CPE, PURL, and more. This is the tool that finds advisories carrying no CPE data, such as GHSA records for npm, PyPI and Go software — prefer it over the CPE tools for package-ecosystem products. Vendor and product are matched exactly and case-sensitively against the CNA-published strings; alternative capitalisations are retried automatically and an unmatchable product filter is dropped, with both explained in notes. |
-| `v4_list_advisory_backups` | List all VulnCheck v4 advisory backup feeds, each with its name, title and availability. Call this first to discover which feed names can be passed to `v4_get_advisory_backup`. `view=full` adds each feed's `description`. |
+| `v4_list_advisory_backups` | List all VulnCheck v4 advisory backup feeds, each with its name, title and availability. Call this first to discover which feed names can be passed to `v4_get_advisory_backup`. `view=full` adds each feed's `description`. For a token with Package Intelligence, `GET /v4/backup` also lists one `{ecosystem}-packages` backup per ecosystem. While `package_intel` is on they are left out, with a note, and `package_intel` `get_backup` returns them; with it off they are listed. |
 | `v4_get_advisory_backup` | Return pre-signed download URLs for a VulnCheck v4 advisory feed backup. |
 
 ## Threat Intel

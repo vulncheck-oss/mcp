@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/vulncheck-oss/mcp/internal/client"
+	vulncheck "github.com/vulncheck-oss/sdk-go-v2/v2"
 )
 
 // TestPackageIntelOperations_ArgsMatchTheUnion guards the one place the dispatcher can
@@ -97,6 +98,10 @@ func TestPackageIntelHandler_Routes(t *testing.T) {
 			got = eco
 			return &client.EcosystemResult{Data: client.Ecosystem{ID: eco}}, nil
 		},
+		packageIntelBackupFn: func(_ context.Context, id string) (*vulncheck.BackupBackupResponse, error) {
+			got = "backup " + id
+			return &vulncheck.BackupBackupResponse{}, nil
+		},
 	}
 
 	tests := []struct {
@@ -126,6 +131,7 @@ func TestPackageIntelHandler_Routes(t *testing.T) {
 		{packageIntelArgs{Operation: "list_ecosystems", Kind: "os"}, "os"},
 		{packageIntelArgs{Operation: "get_ecosystem", Ecosystem: "rhel"}, "rhel"},
 		{packageIntelArgs{Operation: " Get_Ecosystem ", Ecosystem: "npm"}, "npm"},
+		{packageIntelArgs{Operation: "get_backup", Ecosystem: "npm"}, "backup npm"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.args.Operation, func(t *testing.T) {
