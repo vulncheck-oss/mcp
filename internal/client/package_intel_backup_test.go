@@ -44,6 +44,12 @@ func TestPackageIntelBackup_Errors(t *testing.T) {
 			wantRole: true,
 		},
 		{
+			name:     "402 from the gateway, not JSON, still matches ErrRoleRequired",
+			status:   http.StatusPaymentRequired,
+			body:     "Payment Required",
+			wantRole: true,
+		},
+		{
 			name:   "404 keeps the API's message",
 			status: http.StatusNotFound,
 			body:   `{"error":true,"errors":["no Package Intelligence backup is named \"rhel-packages\""]}`,

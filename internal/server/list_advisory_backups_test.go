@@ -121,6 +121,7 @@ func TestListAdvisoryBackups_PackageBackups(t *testing.T) {
 	}
 
 	t.Run("left out while package_intel is on", func(t *testing.T) {
+		t.Setenv(packageIntelEnv, "true")
 		got := list(t)
 		require.Len(t, got.Data, 1)
 		assert.Equal(t, "ghsa", got.Data[0].Name)

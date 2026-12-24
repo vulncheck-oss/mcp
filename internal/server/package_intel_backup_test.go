@@ -55,6 +55,27 @@ func TestPackageIntelGetBackup(t *testing.T) {
 	}
 }
 
+// A model that read a backup name off GET /v4/backup and passes it as the ecosystem still
+// reaches the catalog with the ecosystem.
+func TestPackageIntelGetBackup_AcceptsTheBackupName(t *testing.T) {
+	var gotEco, gotID string
+	available := true
+	mock := &mockClient{
+		packageIntelGetEcosystemFn: func(_ context.Context, eco string) (*client.EcosystemResult, error) {
+			gotEco = eco
+			return &client.EcosystemResult{Data: ecosystem("npm", true, "2026-12-11T00:00:00Z")}, nil
+		},
+		packageIntelBackupFn: func(_ context.Context, id string) (*vulncheck.BackupBackupResponse, error) {
+			gotID = id
+			return &vulncheck.BackupBackupResponse{Available: &available}, nil
+		},
+	}
+	_, _, err := packageIntelGetBackupHandler(mock)(t.Context(), nil, packageIntelGetBackupArgs{Ecosystem: "npm-packages"})
+	require.NoError(t, err)
+	assert.Equal(t, "npm", gotEco)
+	assert.Equal(t, "npm", gotID)
+}
+
 func TestPackageIntelGetBackup_Errors(t *testing.T) {
 	noBackup := func(t *testing.T) func(context.Context, string) (*vulncheck.BackupBackupResponse, error) {
 		return func(context.Context, string) (*vulncheck.BackupBackupResponse, error) {
@@ -85,6 +106,7 @@ func TestPackageIntelGetBackup_Errors(t *testing.T) {
 		}
 		_, _, err := packageIntelGetBackupHandler(mock)(t.Context(), nil, packageIntelGetBackupArgs{Ecosystem: "centos"})
 		require.ErrorContains(t, err, "centos has no package backup")
+		assert.NotContains(t, err.Error(), "yet", "nothing says the backup will appear later")
 	})
 
 	t.Run("a 402 carries the subscription hint", func(t *testing.T) {
@@ -99,7 +121,8 @@ func TestPackageIntelGetBackup_Errors(t *testing.T) {
 		_, _, err := packageIntelGetBackupHandler(mock)(t.Context(), nil, packageIntelGetBackupArgs{Ecosystem: "npm"})
 		require.ErrorIs(t, err, client.ErrRoleRequired)
 		require.ErrorContains(t, err, "getting the npm-packages backup")
-		require.ErrorContains(t, err, roleRequiredHint)
+		require.ErrorContains(t, err, backupRoleRequiredHint)
+		assert.NotContains(t, err.Error(), "search_purls", "a download has no lookup to fall back to")
 	})
 
 	t.Run("an empty ecosystem sends nothing", func(t *testing.T) {
