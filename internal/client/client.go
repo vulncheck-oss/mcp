@@ -51,6 +51,7 @@ type Client interface {
 	PackageIntelVulnerabilityPackages(ctx context.Context, q VulnerabilityPackagesQuery) (*VulnerabilityPackagesResult, error)
 	PackageIntelListEcosystems(ctx context.Context, kind string) (*EcosystemsResult, error)
 	PackageIntelGetEcosystem(ctx context.Context, eco string) (*EcosystemResult, error)
+	PackageIntelBackup(ctx context.Context, ecosystemID string) (*vulncheck.BackupBackupResponse, error)
 }
 
 // VulncheckClient is the concrete client backed by the VulnCheck public API.

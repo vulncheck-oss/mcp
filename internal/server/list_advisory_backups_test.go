@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -95,4 +96,44 @@ func TestListAdvisoryBackups_View(t *testing.T) {
 	assert.Equal(t, "GHSA", got.Data[0].Title)
 	assert.Equal(t, "Each record is one GitHub advisory.", got.Data[0].Description)
 	assert.True(t, got.Data[0].Available)
+}
+
+// The {eco}-packages entries GET /v4/backup lists for a Package Intelligence token are
+// left out while package_intel is on, with a note saying where they went, and kept when it
+// is off, since nothing else would reach them.
+func TestListAdvisoryBackups_PackageBackups(t *testing.T) {
+	entries := []client.AdvisoryBackupEntry{
+		{Name: "ghsa", Title: "GHSA", Available: true},
+		{Name: "npm-packages", Title: "npm packages (Package Intelligence)", Available: true},
+		{Name: "redhat-packages", Title: "redhat packages (Package Intelligence)", Available: false},
+	}
+	vc := &mockClient{
+		listAdvisoryBackupsFn: func(context.Context, string) ([]client.AdvisoryBackupEntry, error) {
+			return slices.Clone(entries), nil
+		},
+	}
+	list := func(t *testing.T) listAdvisoryBackupsResult {
+		res, _, err := MakeListAdvisoryBackupsHandler(vc)(context.Background(), nil, listAdvisoryBackupsArgs{})
+		require.NoError(t, err)
+		var got listAdvisoryBackupsResult
+		require.NoError(t, json.Unmarshal([]byte(res.Content[0].(*mcp.TextContent).Text), &got))
+		return got
+	}
+
+	t.Run("left out while package_intel is on", func(t *testing.T) {
+		t.Setenv(packageIntelEnv, "true")
+		got := list(t)
+		require.Len(t, got.Data, 1)
+		assert.Equal(t, "ghsa", got.Data[0].Name)
+		assert.Equal(t, 1, got.Total)
+		assert.Equal(t, []string{packageBackupsLeftOutNote(2)}, got.Notes)
+	})
+
+	t.Run("kept when package_intel is off", func(t *testing.T) {
+		t.Setenv(packageIntelEnv, "false")
+		got := list(t)
+		assert.Len(t, got.Data, 3)
+		assert.Equal(t, 3, got.Total)
+		assert.Empty(t, got.Notes)
+	})
 }

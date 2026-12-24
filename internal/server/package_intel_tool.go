@@ -15,7 +15,7 @@ import (
 
 // package_intel is one tool with an operation argument, not a tool per route. Every tool a
 // server offers costs context in every conversation, whether or not it is called, and a
-// tool per Package Intelligence route would add seven at once. One tool keeps that cost
+// tool per Package Intelligence route would add eight at once. One tool keeps that cost
 // fixed: an operation is added as a row of packageIntelOperations, not as a tool.
 //
 // Each operation keeps its own argument struct and handler, and its result is exactly what
@@ -33,7 +33,7 @@ type packageIntelArgs struct {
 	Hashes       []string `json:"hashes,omitempty"       jsonschema:"packages_batch: artifact checksums, at most 500. files_batch: file digests, at most 500, algorithms may be mixed"`
 	Algorithm    string   `json:"algorithm,omitempty"    jsonschema:"lookup_package, packages_batch, find_files: md5, sha1, sha256, sha512, or blake2b-256 (packages only). Normally inferred from the digest length"`
 	CVE          string   `json:"cve,omitempty"          jsonschema:"vulnerability_packages (required): the CVE ID. find_files: alone, every file evidencing it, a page at a time; with hash or purl, keeps only the matches naming it"`
-	Ecosystem    string   `json:"ecosystem,omitempty"    jsonschema:"get_ecosystem (required): an id or alias, e.g. 'debian', 'npm', 'rhel'. vulnerability_packages: comma-separated ids to answer from, recommended for CVEs affecting many packages such as Linux kernel CVEs. find_files: keep only matches in this ecosystem"`
+	Ecosystem    string   `json:"ecosystem,omitempty"    jsonschema:"get_ecosystem, get_package_backup (required): an id or alias, e.g. 'debian', 'npm', 'rhel'. vulnerability_packages: comma-separated ids to answer from, recommended for CVEs affecting many packages such as Linux kernel CVEs. find_files: keep only matches in this ecosystem"`
 	Release      string   `json:"release,omitempty"      jsonschema:"lookup_package, vulnerability_packages: a distro release, e.g. '12', '9', '22.04', 'leap-15.6'. Not a codename ('bookworm') or dist tag ('el9')"`
 	Arch         string   `json:"arch,omitempty"         jsonschema:"lookup_package: narrow artifacts to one architecture, e.g. 'amd64'"`
 	PackageType  string   `json:"package_type,omitempty" jsonschema:"lookup_package: source or binary, where a distro distinguishes them"`
@@ -81,6 +81,7 @@ var packageIntelOperations = []packageIntelOperation{
 	packageIntelOp("vulnerability_packages", packageIntelVulnerabilityPackagesHandler),
 	packageIntelOp("list_ecosystems", packageIntelListEcosystemsHandler),
 	packageIntelOp("get_ecosystem", packageIntelGetEcosystemHandler),
+	packageIntelOp("get_package_backup", packageIntelGetBackupHandler),
 }
 
 // packageIntelDescription is the whole of what a model reads before choosing an operation,
@@ -102,6 +103,8 @@ const packageIntelDescription = "VulnCheck Package Intelligence: vulnerabilities
 	"version and remediations. Cursor-paged; coverage says which ecosystems answered.\n" +
 	"- list_ecosystems: the covered ecosystems, their purl types, releases and freshness.\n" +
 	"- get_ecosystem: one ecosystem by id or alias.\n" +
+	"- get_package_backup: pre-signed URLs to download one ecosystem's whole dataset as a zip, with its sha256, by id or " +
+	"alias. For mirroring the data offline; to answer a question about a package use the lookups.\n" +
 	"An empty answer is clean only when decided is true and the ecosystem is covered; read notes before reporting " +
 	"a package or file as unaffected. " + packageIntelSubscriptionClause
 
