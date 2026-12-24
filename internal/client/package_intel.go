@@ -98,7 +98,23 @@ type packageIntelRequest struct {
 // PackageIntelResult[M, D]. A non-2xx answer becomes a *PackageIntelError carrying the
 // API's code and details rather than the bare status line.
 func doPackageIntel[M, D any](ctx context.Context, c *VulncheckClient, pr packageIntelRequest) (*PackageIntelResult[M, D], error) {
-	u, err := url.Parse(c.baseURL + packageIntelPath + pr.Path)
+	pr.Path = packageIntelPath + pr.Path
+	body, err := sendPackageIntel(ctx, c, pr)
+	if err != nil {
+		return nil, err
+	}
+	var out PackageIntelResult[M, D]
+	if err := json.Unmarshal(body, &out); err != nil {
+		return nil, fmt.Errorf("decoding response: %w", err)
+	}
+	return &out, nil
+}
+
+// sendPackageIntel sends one request whose Path is relative to the base URL and returns
+// the body of a 200. It is doPackageIntel without the envelope, for a Package Intelligence
+// answer served outside /v4/package (the package backups under /v4/backup).
+func sendPackageIntel(ctx context.Context, c *VulncheckClient, pr packageIntelRequest) ([]byte, error) {
+	u, err := url.Parse(c.baseURL + pr.Path)
 	if err != nil {
 		return nil, fmt.Errorf("building URL: %w", err)
 	}
@@ -140,12 +156,7 @@ func doPackageIntel[M, D any](ctx context.Context, c *VulncheckClient, pr packag
 	if resp.StatusCode != http.StatusOK {
 		return nil, packageIntelError(resp.StatusCode, body)
 	}
-
-	var out PackageIntelResult[M, D]
-	if err := json.Unmarshal(body, &out); err != nil {
-		return nil, fmt.Errorf("decoding response: %w", err)
-	}
-	return &out, nil
+	return body, nil
 }
 
 func packageIntelError(status int, body []byte) *PackageIntelError {
