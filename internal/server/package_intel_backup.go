@@ -11,7 +11,7 @@ import (
 	vulncheck "github.com/vulncheck-oss/sdk-go-v2/v2"
 )
 
-// packageIntelGetBackupArgs are the arguments of the get_backup operation. They are
+// packageIntelGetBackupArgs are the arguments of the get_package_backup operation. They are
 // described on packageIntelArgs, which is what the model sees.
 type packageIntelGetBackupArgs struct {
 	Ecosystem string `json:"ecosystem"`
@@ -31,6 +31,12 @@ type packageIntelBackupResult struct {
 const backupDownloadNote = "the URLs are pre-signed and stop working at url_expires; download the zip " +
 	"from url and check it against sha256"
 
+// backupRoleRequiredHint is roleRequiredHint for a backup: the lookups' fallbacks
+// (search_purls, v4_search_advisory) answer questions, and a backup is a download, so the
+// hint says only that no package backup will download with this token.
+const backupRoleRequiredHint = "this API token has no Package Intelligence subscription or trial, so no " +
+	"package backup will download with it, whatever the ecosystem; do not retry with another ecosystem"
+
 func noBackupYetNote(id string) string {
 	return "available is false: " + id + " has no published dataset to back up yet, so there are no URLs. " +
 		"This is not a refusal; the token may download it once it is published"
@@ -43,6 +49,11 @@ func noBackupYetNote(id string) string {
 func packageIntelGetBackupHandler(vc client.Client) mcp.ToolHandlerFor[packageIntelGetBackupArgs, any] {
 	return func(ctx context.Context, _ *mcp.CallToolRequest, args packageIntelGetBackupArgs) (*mcp.CallToolResult, any, error) {
 		eco := strings.TrimSpace(args.Ecosystem)
+		// A backup name given for the ecosystem (npm-packages, as GET /v4/backup lists it)
+		// would otherwise fail the catalog lookup as an unknown ecosystem.
+		if client.IsPackageBackupName(eco) {
+			eco = strings.TrimSuffix(eco, "-packages")
+		}
 		if eco == "" {
 			return nil, nil, errors.New("ecosystem is required")
 		}
@@ -57,12 +68,15 @@ func packageIntelGetBackupHandler(vc client.Client) mcp.ToolHandlerFor[packageIn
 		}
 		if browse, ok := row.Data.Features["browse"]; ok && !browse {
 			return nil, nil, fmt.Errorf("%s has no package backup: its catalog row has features.browse false, "+
-				"so there is no dataset to download yet", id)
+				"so Package Intelligence publishes no dataset for it to download", id)
 		}
 
 		name := client.PackageBackupName(id)
 		backup, err := vc.PackageIntelBackup(ctx, id)
 		if err != nil {
+			if errors.Is(err, client.ErrRoleRequired) {
+				return nil, nil, fmt.Errorf("getting the %s backup: %w: %s", name, err, backupRoleRequiredHint)
+			}
 			return nil, nil, packageIntelError("getting the "+name+" backup", err)
 		}
 

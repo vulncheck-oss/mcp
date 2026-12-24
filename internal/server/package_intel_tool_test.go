@@ -131,7 +131,7 @@ func TestPackageIntelHandler_Routes(t *testing.T) {
 		{packageIntelArgs{Operation: "list_ecosystems", Kind: "os"}, "os"},
 		{packageIntelArgs{Operation: "get_ecosystem", Ecosystem: "rhel"}, "rhel"},
 		{packageIntelArgs{Operation: " Get_Ecosystem ", Ecosystem: "npm"}, "npm"},
-		{packageIntelArgs{Operation: "get_backup", Ecosystem: "npm"}, "backup npm"},
+		{packageIntelArgs{Operation: "get_package_backup", Ecosystem: "npm"}, "backup npm"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.args.Operation, func(t *testing.T) {

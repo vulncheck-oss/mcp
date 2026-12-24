@@ -19,12 +19,12 @@ type listAdvisoryBackupsResult struct {
 // than GET /v4/backup lists, and where the rest are.
 func packageBackupsLeftOutNote(n int) string {
 	return fmt.Sprintf("Package Intelligence backups ({ecosystem}-packages, %d of them) are left out: they are "+
-		"package datasets, not advisory feeds. package_intel with operation get_backup returns them by ecosystem", n)
+		"package datasets, not advisory feeds. package_intel with operation get_package_backup returns them by ecosystem", n)
 }
 
 // withoutPackageBackups drops the {eco}-packages entries GET /v4/backup lists for a token
 // with Package Intelligence, as the CLI's backup advisory commands do: they are not
-// advisory feeds, and package_intel get_backup reaches them by ecosystem id or alias. With
+// advisory feeds, and package_intel get_package_backup reaches them by ecosystem id or alias. With
 // package_intel off they are kept, since this list is then the only way to find them.
 func withoutPackageBackups(entries []client.AdvisoryBackupEntry) (kept []client.AdvisoryBackupEntry, dropped int) {
 	if !packageIntelEnabled() {
