@@ -3,6 +3,7 @@ package client
 import (
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -47,7 +48,10 @@ func TestPackageIntelVulnerabilityPackages(t *testing.T) {
 			vc := newAPITestClient(func(r *http.Request) (*http.Response, error) {
 				assert.Equal(t, http.MethodGet, r.Method)
 				assert.Equal(t, tt.wantPath, r.URL.Path)
-				assert.NotContains(t, r.URL.RawPath, "/../", "a slash in the id must not become a path separator")
+				assert.NotContains(t, r.URL.EscapedPath(), "/../", "a slash in the id must not become a path separator")
+				if strings.Contains(tt.q.ID, "/") {
+					assert.Contains(t, r.URL.EscapedPath(), "%2F", "a slash in the id is sent escaped")
+				}
 				assert.Equal(t, tt.wantQuery, r.URL.Query())
 				return rawResp(http.StatusOK, `{
 				  "_benchmark": 0.3,
