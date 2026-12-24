@@ -7,7 +7,7 @@ import (
 	"strconv"
 )
 
-// FileLookupQuery is GET /package-intel/v1/files, which has three modes: Hash (the
+// FileLookupQuery is GET /v4/package/file, which has three modes: Hash (the
 // packages that ship a file), Purl (the files of one package version), or CVE alone (every
 // file evidencing it, paged with Cursor and Limit). Hash and Purl are mutually exclusive;
 // CVE and Ecosystem also narrow a Hash or Purl lookup. Cursor and Limit belong to the CVE
@@ -23,14 +23,14 @@ type FileLookupQuery struct {
 	Limit     int // 1..1000, 100 by default; 0 leaves it to the API
 }
 
-// FileBatchRequest is the body of POST /package-intel/v1/files/batch. Tier is an array in
+// FileBatchRequest is the body of POST /v4/package/file/batch. Tier is an array in
 // the body; the API still takes one comma-separated string, but only until v2.
 type FileBatchRequest struct {
 	Hashes []string `json:"hashes"`
 	Tier   []string `json:"tier,omitempty"`
 }
 
-// FileLookupMeta is _meta of GET /files. NextCursor and Limit are present only in the CVE
+// FileLookupMeta is _meta of GET /file. NextCursor and Limit are present only in the CVE
 // mode; follow NextCursor while it is present.
 type FileLookupMeta struct {
 	Timestamp      string       `json:"timestamp"`
@@ -41,7 +41,7 @@ type FileLookupMeta struct {
 	NextCursor     string       `json:"next_cursor,omitempty"`
 }
 
-// FileBatchMeta is _meta of POST /files/batch.
+// FileBatchMeta is _meta of POST /file/batch.
 type FileBatchMeta struct {
 	Timestamp      string       `json:"timestamp"`
 	TotalDocuments int          `json:"total_documents"`
@@ -102,7 +102,7 @@ type (
 	FileBatchResult  = PackageIntelResult[FileBatchMeta, []FileRecord]
 )
 
-// PackageIntelFindFiles calls GET /package-intel/v1/files.
+// PackageIntelFindFiles calls GET /v4/package/file.
 func (c *VulncheckClient) PackageIntelFindFiles(ctx context.Context, q FileLookupQuery) (*FileLookupResult, error) {
 	v := url.Values{}
 	setIf(v, "hash", q.Hash)
@@ -117,16 +117,16 @@ func (c *VulncheckClient) PackageIntelFindFiles(ctx context.Context, q FileLooku
 	}
 	return doPackageIntel[FileLookupMeta, []FileRecord](ctx, c, packageIntelRequest{
 		Method: http.MethodGet,
-		Path:   "/files",
+		Path:   "/file",
 		Query:  v,
 	})
 }
 
-// PackageIntelBatchFiles calls POST /package-intel/v1/files/batch.
+// PackageIntelBatchFiles calls POST /v4/package/file/batch.
 func (c *VulncheckClient) PackageIntelBatchFiles(ctx context.Context, req FileBatchRequest) (*FileBatchResult, error) {
 	return doPackageIntel[FileBatchMeta, []FileRecord](ctx, c, packageIntelRequest{
 		Method: http.MethodPost,
-		Path:   "/files/batch",
+		Path:   "/file/batch",
 		Body:   req,
 	})
 }

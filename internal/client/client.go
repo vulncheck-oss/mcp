@@ -43,7 +43,7 @@ type Client interface {
 	SearchNVDCPEs(ctx context.Context, q NVDCPEsQuery) (*NVDResult[vulncheck.NvdcpesNvdCpe], error)
 	SearchNVDCPEMatch(ctx context.Context, q NVDCPEMatchQuery) (*NVDResult[vulncheck.NvdcpematchNvdMatchString], error)
 	SearchNVDSources(ctx context.Context, q NVDSourcesQuery) (*NVDResult[vulncheck.NvdsourceNvdSource], error)
-	// Package Intelligence API (/package-intel/v1)
+	// Package Intelligence (/v4/package)
 	PackageIntelLookupPackage(ctx context.Context, q PackageLookupQuery) (*PackageLookupResult, error)
 	PackageIntelBatchPackages(ctx context.Context, req PackageBatchRequest) (*PackageBatchResult, error)
 	PackageIntelFindFiles(ctx context.Context, q FileLookupQuery) (*FileLookupResult, error)
@@ -51,7 +51,6 @@ type Client interface {
 	PackageIntelVulnerabilityPackages(ctx context.Context, q VulnerabilityPackagesQuery) (*VulnerabilityPackagesResult, error)
 	PackageIntelListEcosystems(ctx context.Context, kind string) (*EcosystemsResult, error)
 	PackageIntelGetEcosystem(ctx context.Context, eco string) (*EcosystemResult, error)
-	PackageIntelStatus(ctx context.Context) (*PackageIntelStatusResult, error)
 }
 
 // VulncheckClient is the concrete client backed by the VulnCheck public API.

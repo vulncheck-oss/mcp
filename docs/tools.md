@@ -206,8 +206,8 @@ enrichment. Date filters are ISO-8601, need both ends, and span at most 120 days
 
 ## Package Intelligence
 
-**On by default.** The `package_intel` tool queries the Package Intelligence API
-(`/package-intel/v1`), and the server instructions include its routing paragraph. Start the
+**On by default.** The `package_intel` tool queries Package Intelligence on the v4 API
+(`/v4/package`), and the server instructions include its routing paragraph. Start the
 server with `VULNCHECK_MCP_PACKAGE_INTEL=false` to leave both out, for example when no token it
 serves has the Package Intelligence subscription.
 
@@ -229,13 +229,13 @@ Three tools answer questions about a package. The server instructions route by t
 | CVE findings for a Package URL, from VulnCheck's vulnerability data, for any token entitled to it | `search_purls` |
 | The advisory documents published for a package | `v4_search_advisory` |
 
-**`search_purls` stays on `/v3/purls`.** `/packages/batch` would answer the same question with
+**`search_purls` stays on `/v3/purls`.** `/v4/package/batch` would answer the same question with
 more detail, but only for tokens with the Package Intelligence subscription. Moving
 `search_purls` to it would make the tool return a 402 for every token without the subscription.
-It will be retired only if `/packages/batch` becomes available to every token. Until then it is
+It will be retired only if `/v4/package/batch` becomes available to every token. Until then it is
 also where a model goes after a `package_intel` 402.
 
-`search_purls` answers a narrower question than `/packages/batch`. `/v3/purls` returns a row
+`search_purls` answers a narrower question than `/v4/package/batch`. `/v3/purls` returns a row
 only for a purl with known vulnerabilities, so a clean package, an unknown one and one that
 does not exist all look the same: no row. Its `research_attributes` are filled only on rows
 that also carry CVEs, so a malicious or typosquatted package with no CVE gets no row either.
@@ -243,9 +243,9 @@ The tool description says so, and the routing paragraph sends "is this package s
 questions to `package_intel` (`lookup_package` or `packages_batch`), which return one row per
 known purl with reputation flags and list the rest as `unmatched`.
 
-There is no status operation. The API's `/status` calls a dataset stale when it was last
-published more than seven days ago. Every catalog row carries `last_published`, so
-`list_ecosystems` reports staleness itself.
+There is no status operation. `/v4/status` reports only the API's own health, not each
+dataset's. Every catalog row carries `last_published`, so `list_ecosystems` shows how fresh
+each dataset is.
 
 A lookup reports `decided`. An empty `vulnerabilities` list is a clean answer only when `decided`
 is `true`. When it is `false`, or the ecosystem is not covered, `notes` says the result is
