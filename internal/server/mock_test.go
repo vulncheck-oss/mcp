@@ -40,7 +40,6 @@ type mockClient struct {
 	packageIntelVulnerabilityPackagesFn func(ctx context.Context, q client.VulnerabilityPackagesQuery) (*client.VulnerabilityPackagesResult, error)
 	packageIntelListEcosystemsFn        func(ctx context.Context, kind string) (*client.EcosystemsResult, error)
 	packageIntelGetEcosystemFn          func(ctx context.Context, eco string) (*client.EcosystemResult, error)
-	packageIntelStatusFn                func(ctx context.Context) (*client.PackageIntelStatusResult, error)
 }
 
 func (m *mockClient) ListIndices(ctx context.Context, view string) ([]client.Entry, error) {
@@ -165,8 +164,4 @@ func (m *mockClient) PackageIntelListEcosystems(ctx context.Context, kind string
 
 func (m *mockClient) PackageIntelGetEcosystem(ctx context.Context, eco string) (*client.EcosystemResult, error) {
 	return m.packageIntelGetEcosystemFn(ctx, eco)
-}
-
-func (m *mockClient) PackageIntelStatus(ctx context.Context) (*client.PackageIntelStatusResult, error) {
-	return m.packageIntelStatusFn(ctx)
 }

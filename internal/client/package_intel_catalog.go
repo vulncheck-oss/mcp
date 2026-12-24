@@ -9,13 +9,14 @@ import (
 )
 
 // ErrNoVulnerabilityID and ErrNoEcosystem guard the path-parameter routes: an empty
-// segment would otherwise reach a different route (GET /ecosystems/ lists the catalog).
+// segment would otherwise reach a different route (GET /v4/package/ecosystem/ lists the
+// catalog).
 var (
 	ErrNoVulnerabilityID = errors.New("no vulnerability id")
 	ErrNoEcosystem       = errors.New("no ecosystem")
 )
 
-// VulnerabilityPackagesQuery is GET /package-intel/v1/vulnerabilities/{id}/packages: what
+// VulnerabilityPackagesQuery is GET /v4/package/vulnerability/{id}: what
 // a CVE hits across every ecosystem, a page at a time.
 type VulnerabilityPackagesQuery struct {
 	ID           string // a CVE id
@@ -28,7 +29,7 @@ type VulnerabilityPackagesQuery struct {
 	Limit        int // 1..1000, 100 by default; 0 leaves it to the API
 }
 
-// VulnerabilityPackagesMeta is _meta of /vulnerabilities/{id}/packages. NextCursor is null
+// VulnerabilityPackagesMeta is _meta of /vulnerability/{id}. NextCursor is null
 // once the walk is over; Coverage reports every ecosystem asked for, covered or not.
 type VulnerabilityPackagesMeta struct {
 	Timestamp      string                     `json:"timestamp"`
@@ -91,34 +92,19 @@ type EcosystemRelease struct {
 	ID string `json:"id"`
 }
 
-// PackageIntelMeta is the plain _meta of the catalog and status routes.
+// PackageIntelMeta is the plain _meta of the catalog routes.
 type PackageIntelMeta struct {
 	Timestamp      string `json:"timestamp"`
 	TotalDocuments int    `json:"total_documents,omitempty"`
-}
-
-// PackageIntelHealth is the data of GET /status: overall health and per-dataset freshness.
-type PackageIntelHealth struct {
-	Status     string                `json:"status"`
-	DegradedBy []string              `json:"degraded_by"`
-	Datasets   []PackageIntelDataset `json:"datasets"`
-}
-
-// PackageIntelDataset is one dataset's health and when it was last published.
-type PackageIntelDataset struct {
-	Ecosystem     string `json:"ecosystem"`
-	Status        string `json:"status"`
-	LastPublished string `json:"last_published,omitempty"`
 }
 
 type (
 	VulnerabilityPackagesResult = PackageIntelResult[VulnerabilityPackagesMeta, []VulnerablePackage]
 	EcosystemsResult            = PackageIntelResult[PackageIntelMeta, []Ecosystem]
 	EcosystemResult             = PackageIntelResult[PackageIntelMeta, Ecosystem]
-	PackageIntelStatusResult    = PackageIntelResult[PackageIntelMeta, PackageIntelHealth]
 )
 
-// PackageIntelVulnerabilityPackages calls GET /package-intel/v1/vulnerabilities/{id}/packages.
+// PackageIntelVulnerabilityPackages calls GET /v4/package/vulnerability/{id}.
 func (c *VulncheckClient) PackageIntelVulnerabilityPackages(ctx context.Context, q VulnerabilityPackagesQuery) (*VulnerabilityPackagesResult, error) {
 	if q.ID == "" {
 		return nil, ErrNoVulnerabilityID
@@ -137,24 +123,24 @@ func (c *VulncheckClient) PackageIntelVulnerabilityPackages(ctx context.Context,
 	}
 	return doPackageIntel[VulnerabilityPackagesMeta, []VulnerablePackage](ctx, c, packageIntelRequest{
 		Method: http.MethodGet,
-		Path:   "/vulnerabilities/" + url.PathEscape(q.ID) + "/packages",
+		Path:   "/vulnerability/" + url.PathEscape(q.ID),
 		Query:  v,
 	})
 }
 
-// PackageIntelListEcosystems calls GET /package-intel/v1/ecosystems. Kind, when set, is
+// PackageIntelListEcosystems calls GET /v4/package/ecosystem. Kind, when set, is
 // language or os.
 func (c *VulncheckClient) PackageIntelListEcosystems(ctx context.Context, kind string) (*EcosystemsResult, error) {
 	v := url.Values{}
 	setIf(v, "kind", kind)
 	return doPackageIntel[PackageIntelMeta, []Ecosystem](ctx, c, packageIntelRequest{
 		Method: http.MethodGet,
-		Path:   "/ecosystems",
+		Path:   "/ecosystem",
 		Query:  v,
 	})
 }
 
-// PackageIntelGetEcosystem calls GET /package-intel/v1/ecosystems/{eco}. An alias
+// PackageIntelGetEcosystem calls GET /v4/package/ecosystem/{eco}. An alias
 // (rhel, almalinux, ...) resolves to its id; an unknown one is a 422.
 func (c *VulncheckClient) PackageIntelGetEcosystem(ctx context.Context, eco string) (*EcosystemResult, error) {
 	if eco == "" {
@@ -162,16 +148,6 @@ func (c *VulncheckClient) PackageIntelGetEcosystem(ctx context.Context, eco stri
 	}
 	return doPackageIntel[PackageIntelMeta, Ecosystem](ctx, c, packageIntelRequest{
 		Method: http.MethodGet,
-		Path:   "/ecosystems/" + url.PathEscape(eco),
-	})
-}
-
-// PackageIntelStatus calls GET /package-intel/v1/status. A 503 carries the same envelope
-// with status down or degraded, so it is returned as a result rather than an error.
-func (c *VulncheckClient) PackageIntelStatus(ctx context.Context) (*PackageIntelStatusResult, error) {
-	return doPackageIntel[PackageIntelMeta, PackageIntelHealth](ctx, c, packageIntelRequest{
-		Method:     http.MethodGet,
-		Path:       "/status",
-		OKStatuses: []int{http.StatusServiceUnavailable},
+		Path:   "/ecosystem/" + url.PathEscape(eco),
 	})
 }

@@ -14,19 +14,20 @@ import (
 	"strings"
 )
 
-// packageIntelPath is the Package Intelligence API's mount point under the base URL. The
-// major version lives in the path and nowhere else; within v1 every change is additive.
-const packageIntelPath = "/package-intel/v1"
+// packageIntelPath is where Package Intelligence is served under the base URL. The gateway
+// rewrites each /v4/package route to the matching /package-intel/v1 route, so the request
+// parameters, success envelope and error body are v1's.
+const packageIntelPath = "/v4/package"
 
 // maxErrorBody bounds how much of an unrecognised error body is quoted in an error message.
 const maxErrorBody = 512
 
 // ErrRoleRequired matches, through errors.Is, a Package Intelligence answer refusing the
 // token for want of the Package Intelligence role (HTTP 402, code role_required). The
-// catalog and status routes never return it.
+// catalog routes never return it.
 var ErrRoleRequired = errors.New("package intelligence role required")
 
-// PackageIntelError is a non-2xx answer from /package-intel/v1. Every v1 failure carries a
+// PackageIntelError is a non-2xx answer from /v4/package. Every failure the API sends carries a
 // stable machine-readable Code and, when the API knows it, Details naming what the code is
 // about (details.purl, details.hash, details.param, ...). When the body is not the v1 error
 // shape (a proxy or gateway answered) Code is empty and Body holds the start of it.
@@ -67,7 +68,7 @@ func (e *PackageIntelError) Is(target error) bool {
 	return target == ErrRoleRequired && (e.StatusCode == http.StatusPaymentRequired || e.Code == "role_required")
 }
 
-// PackageIntelResult is the v1 success envelope: { _benchmark, _meta, data }. Meta differs
+// PackageIntelResult is the success envelope: { _benchmark, _meta, data }. Meta differs
 // per route (lookups say whether the answer is decided, batches account for every input,
 // paged routes carry next_cursor), so it is a type parameter alongside the data.
 type PackageIntelResult[M, D any] struct {
@@ -76,7 +77,7 @@ type PackageIntelResult[M, D any] struct {
 	Data      D       `json:"data"`
 }
 
-// packageIntelErrorBody is the v1 failure body: the /v3 error shape with code and details.
+// packageIntelErrorBody is the failure body: the /v3 error shape with code and details.
 type packageIntelErrorBody struct {
 	Error   bool              `json:"error"`
 	Errors  []string          `json:"errors"`
@@ -84,20 +85,18 @@ type packageIntelErrorBody struct {
 	Details map[string]string `json:"details"`
 }
 
-// packageIntelRequest is one call to /package-intel/v1. Path is relative to the mount
-// point and already escaped; Body, when set, is sent as JSON. OKStatuses lists answers
-// besides 200 whose body is the success envelope (GET /status answers 503 with one).
+// packageIntelRequest is one call to /v4/package. Path is relative to packageIntelPath
+// and already escaped; Body, when set, is sent as JSON.
 type packageIntelRequest struct {
-	Method     string
-	Path       string
-	Query      url.Values
-	Body       any
-	OKStatuses []int
+	Method string
+	Path   string
+	Query  url.Values
+	Body   any
 }
 
-// doPackageIntel sends one request to /package-intel/v1 and decodes the envelope into a
-// PackageIntelResult[M, D]. A non-2xx answer becomes a *PackageIntelError carrying the v1
-// code and details rather than the bare status line.
+// doPackageIntel sends one request to /v4/package and decodes the envelope into a
+// PackageIntelResult[M, D]. A non-2xx answer becomes a *PackageIntelError carrying the
+// API's code and details rather than the bare status line.
 func doPackageIntel[M, D any](ctx context.Context, c *VulncheckClient, pr packageIntelRequest) (*PackageIntelResult[M, D], error) {
 	u, err := url.Parse(c.baseURL + packageIntelPath + pr.Path)
 	if err != nil {
@@ -138,7 +137,7 @@ func doPackageIntel[M, D any](ctx context.Context, c *VulncheckClient, pr packag
 		return nil, fmt.Errorf("reading response: %w", err)
 	}
 
-	if resp.StatusCode != http.StatusOK && !slices.Contains(pr.OKStatuses, resp.StatusCode) {
+	if resp.StatusCode != http.StatusOK {
 		return nil, packageIntelError(resp.StatusCode, body)
 	}
 

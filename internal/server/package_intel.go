@@ -45,7 +45,7 @@ const packageIntelSubscriptionClause = "Every operation but list_ecosystems and 
 //   - package_intel: the package or file itself, its provenance, reputation, fix and
 //     upgrade, and CVE-to-package fan-out;
 //   - search_purls (v3): CVE findings for a PURL, and the route for a token without the
-//     subscription, which is why it is not retired in favour of /packages/batch. It answers
+//     subscription, which is why it is not retired in favour of /v4/package/batch. It answers
 //     only for purls with CVEs and carries no reputation flags for the rest, so "is this
 //     package safe" goes to package_intel even though search_purls takes a PURL too;
 //   - v4_search_advisory: the advisory documents published for a package.

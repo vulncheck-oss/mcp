@@ -6,21 +6,21 @@ import (
 	"net/url"
 )
 
-// PackageLookupQuery is GET /package-intel/v1/packages. Exactly one of Purl or Hash is
+// PackageLookupQuery is GET /v4/package. Exactly one of Purl or Hash is
 // required; the API answers 400 request_invalid otherwise. Empty fields are not sent, so
 // the API's defaults apply (Status: affected and under_investigation).
 type PackageLookupQuery struct {
 	Purl         string
 	Hash         string
 	Algorithm    string // md5, sha1, sha256, sha512 or blake2b-256; overrides length inference
-	Release      string // a distro release as GET /ecosystems/{eco} lists it
+	Release      string // a distro release as GET /v4/package/ecosystem/{eco} lists it
 	Arch         string // narrows artifacts[] to one architecture
 	PackageType  string // source or binary, where the ecosystem distinguishes them
 	Status       string // comma-separated VulnerabilityStatus values, or all
 	Entitlements string // comma-separated paid channels whose fixes count
 }
 
-// PackageBatchRequest is the body of POST /package-intel/v1/packages/batch: at least one
+// PackageBatchRequest is the body of POST /v4/package/batch: at least one
 // of Purls (up to 100) or Hashes (up to 1,000). Status and Entitlements are arrays in the
 // body; the API still takes one comma-separated string, but only until v2.
 type PackageBatchRequest struct {
@@ -31,7 +31,7 @@ type PackageBatchRequest struct {
 	Entitlements []string `json:"entitlements,omitempty"`
 }
 
-// PackageLookupMeta is _meta of GET /packages. An empty data[] is never silent: Decided
+// PackageLookupMeta is _meta of GET /v4/package. An empty data[] is never silent: Decided
 // says whether data holds the answer for this version, Match how it was known, Coverage
 // whether the ecosystem and release are covered at all.
 type PackageLookupMeta struct {
@@ -61,7 +61,7 @@ type PackageIntelCovers struct {
 	Release   string `json:"release,omitempty"`
 }
 
-// PackageBatchMeta is _meta of POST /packages/batch: every input is accounted for, so a
+// PackageBatchMeta is _meta of POST /v4/package/batch: every input is accounted for, so a
 // caller never has to diff its input against data[].
 type PackageBatchMeta struct {
 	Timestamp      string              `json:"timestamp"`
@@ -72,7 +72,7 @@ type PackageBatchMeta struct {
 	Undetermined   map[string][]string `json:"undetermined,omitempty"`
 }
 
-// PackageVersion is the canonical package record of /packages and /packages/batch.
+// PackageVersion is the canonical package record of /v4/package and /v4/package/batch.
 type PackageVersion struct {
 	Purl            string                 `json:"purl"`
 	Ecosystem       string                 `json:"ecosystem"`
@@ -177,7 +177,7 @@ type (
 	PackageBatchResult  = PackageIntelResult[PackageBatchMeta, []PackageVersion]
 )
 
-// PackageIntelLookupPackage calls GET /package-intel/v1/packages.
+// PackageIntelLookupPackage calls GET /v4/package.
 func (c *VulncheckClient) PackageIntelLookupPackage(ctx context.Context, q PackageLookupQuery) (*PackageLookupResult, error) {
 	v := url.Values{}
 	setIf(v, "purl", q.Purl)
@@ -190,16 +190,16 @@ func (c *VulncheckClient) PackageIntelLookupPackage(ctx context.Context, q Packa
 	setIf(v, "entitlements", q.Entitlements)
 	return doPackageIntel[PackageLookupMeta, []PackageVersion](ctx, c, packageIntelRequest{
 		Method: http.MethodGet,
-		Path:   "/packages",
+		Path:   "",
 		Query:  v,
 	})
 }
 
-// PackageIntelBatchPackages calls POST /package-intel/v1/packages/batch.
+// PackageIntelBatchPackages calls POST /v4/package/batch.
 func (c *VulncheckClient) PackageIntelBatchPackages(ctx context.Context, req PackageBatchRequest) (*PackageBatchResult, error) {
 	return doPackageIntel[PackageBatchMeta, []PackageVersion](ctx, c, packageIntelRequest{
 		Method: http.MethodPost,
-		Path:   "/packages/batch",
+		Path:   "/batch",
 		Body:   req,
 	})
 }

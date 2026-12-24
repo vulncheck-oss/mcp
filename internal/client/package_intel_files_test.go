@@ -57,7 +57,7 @@ func TestPackageIntelFindFiles(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			vc := newAPITestClient(func(r *http.Request) (*http.Response, error) {
 				assert.Equal(t, http.MethodGet, r.Method)
-				assert.Equal(t, "/package-intel/v1/files", r.URL.Path)
+				assert.Equal(t, "/v4/package/file", r.URL.Path)
 				assert.Equal(t, tt.wantQuery, r.URL.Query())
 				return rawResp(http.StatusOK, fileLookupBody), nil
 			})
@@ -83,7 +83,7 @@ func TestPackageIntelFindFiles(t *testing.T) {
 func TestPackageIntelBatchFiles(t *testing.T) {
 	vc := newAPITestClient(func(r *http.Request) (*http.Response, error) {
 		assert.Equal(t, http.MethodPost, r.Method)
-		assert.Equal(t, "/package-intel/v1/files/batch", r.URL.Path)
+		assert.Equal(t, "/v4/package/file/batch", r.URL.Path)
 		assert.Equal(t, "application/json", r.Header.Get("Content-Type"))
 		b, err := io.ReadAll(r.Body)
 		require.NoError(t, err)
