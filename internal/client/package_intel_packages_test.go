@@ -77,7 +77,7 @@ func TestPackageIntelLookupPackage(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			vc := newAPITestClient(func(r *http.Request) (*http.Response, error) {
 				assert.Equal(t, http.MethodGet, r.Method)
-				assert.Equal(t, "/package-intel/v1/packages", r.URL.Path)
+				assert.Equal(t, "/v4/package", r.URL.Path)
 				assert.Equal(t, tt.wantQuery, r.URL.Query())
 				return rawResp(http.StatusOK, packageLookupBody), nil
 			})
@@ -128,7 +128,7 @@ func TestPackageIntelLookupPackage_NullsSurviveReencoding(t *testing.T) {
 func TestPackageIntelBatchPackages(t *testing.T) {
 	vc := newAPITestClient(func(r *http.Request) (*http.Response, error) {
 		assert.Equal(t, http.MethodPost, r.Method)
-		assert.Equal(t, "/package-intel/v1/packages/batch", r.URL.Path)
+		assert.Equal(t, "/v4/package/batch", r.URL.Path)
 		assert.Equal(t, "application/json", r.Header.Get("Content-Type"))
 		assert.Equal(t, "Bearer test-token", r.Header.Get("Authorization"))
 

@@ -12,9 +12,9 @@ import (
 	"github.com/vulncheck-oss/mcp/internal/client"
 )
 
-// staleAfter is the age at which the API's own GET /status calls a dataset stale. The
-// catalog rows carry last_published, so the catalog tool flags staleness itself and there
-// is no separate status tool to choose between.
+// staleAfter is the age at which the catalog tools call a dataset stale: seven days, the
+// threshold v1's own GET /status used. /v4 serves no per-dataset status, and the catalog
+// rows carry last_published, so the catalog tools flag staleness themselves.
 const staleAfter = 7 * 24 * time.Hour
 
 // now is the clock staleness is measured against; tests replace it.
