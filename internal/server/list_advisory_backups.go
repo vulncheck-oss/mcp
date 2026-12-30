@@ -12,6 +12,33 @@ import (
 type listAdvisoryBackupsResult struct {
 	Data  []client.AdvisoryBackupEntry `json:"data"`
 	Total int                          `json:"total"`
+	Notes []string                     `json:"notes,omitempty"`
+}
+
+// packageBackupsLeftOutNote says why a Package Intelligence subscriber sees fewer entries
+// than GET /v4/backup lists, and where the rest are.
+func packageBackupsLeftOutNote(n int) string {
+	return fmt.Sprintf("Package Intelligence backups ({ecosystem}-packages, %d of them) are left out: they are "+
+		"package datasets, not advisory feeds. package_intel with operation get_package_backup returns them by ecosystem", n)
+}
+
+// withoutPackageBackups drops the {eco}-packages entries GET /v4/backup lists for a token
+// with Package Intelligence, as the CLI's backup advisory commands do: they are not
+// advisory feeds, and package_intel get_package_backup reaches them by ecosystem id or alias. With
+// package_intel off they are kept, since this list is then the only way to find them.
+func withoutPackageBackups(entries []client.AdvisoryBackupEntry) (kept []client.AdvisoryBackupEntry, dropped int) {
+	if !packageIntelEnabled() {
+		return entries, 0
+	}
+	kept = make([]client.AdvisoryBackupEntry, 0, len(entries))
+	for _, e := range entries {
+		if client.IsPackageBackupName(e.Name) {
+			dropped++
+			continue
+		}
+		kept = append(kept, e)
+	}
+	return kept, dropped
 }
 
 type listAdvisoryBackupsArgs struct {
@@ -39,7 +66,13 @@ func MakeListAdvisoryBackupsHandler(vc client.Client) mcp.ToolHandlerFor[listAdv
 			return nil, nil, err // the client's error already says what failed
 		}
 
-		out, err := json.Marshal(listAdvisoryBackupsResult{Data: entries, Total: len(entries)})
+		entries, dropped := withoutPackageBackups(entries)
+		res := listAdvisoryBackupsResult{Data: entries, Total: len(entries)}
+		if dropped > 0 {
+			res.Notes = []string{packageBackupsLeftOutNote(dropped)}
+		}
+
+		out, err := json.Marshal(res)
 		if err != nil {
 			return nil, nil, fmt.Errorf("serializing results: %w", err)
 		}

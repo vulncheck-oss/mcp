@@ -117,11 +117,7 @@ func packageIntelGetEcosystemHandler(vc client.Client) mcp.ToolHandlerFor[packag
 
 		res, err := vc.PackageIntelGetEcosystem(ctx, eco)
 		if err != nil {
-			var pe *client.PackageIntelError
-			if errors.As(err, &pe) && pe.Code == "ecosystem_not_covered" {
-				return nil, nil, fmt.Errorf("%q is not a Package Intelligence ecosystem; call package_intel with operation list_ecosystems for the ids: %w", eco, err)
-			}
-			return nil, nil, packageIntelError("getting ecosystem "+eco, err)
+			return nil, nil, getEcosystemError(eco, err)
 		}
 
 		out := packageIntelEcosystemResult{Data: res.Data}
@@ -130,6 +126,16 @@ func packageIntelGetEcosystemHandler(vc client.Client) mcp.ToolHandlerFor[packag
 		}
 		return catalogResult(out)
 	}
+}
+
+// getEcosystemError words a failed catalog lookup of one ecosystem. An id or alias the
+// catalog does not know is the caller's mistake, so the error says where the ids are.
+func getEcosystemError(eco string, err error) error {
+	var pe *client.PackageIntelError
+	if errors.As(err, &pe) && pe.Code == "ecosystem_not_covered" {
+		return fmt.Errorf("%q is not a Package Intelligence ecosystem; call package_intel with operation list_ecosystems for the ids: %w", eco, err)
+	}
+	return packageIntelError("getting ecosystem "+eco, err)
 }
 
 // catalogResult serializes a catalog response. Like the other catalogue tools it is not
