@@ -9,8 +9,8 @@ import (
 )
 
 // ErrNoVulnerabilityID and ErrNoEcosystem guard the path-parameter routes: an empty
-// segment would otherwise reach a different route (GET /v4/package/ecosystem/ lists the
-// catalog).
+// segment would otherwise send the request to a different route (the catalog listing, or
+// whatever the gateway makes of a trailing slash) instead of failing here.
 var (
 	ErrNoVulnerabilityID = errors.New("no vulnerability id")
 	ErrNoEcosystem       = errors.New("no ecosystem")
@@ -87,9 +87,12 @@ type Ecosystem struct {
 	Releases      []EcosystemRelease `json:"releases,omitempty"`
 }
 
-// EcosystemRelease is a distro release id, spelled as the release parameters take it.
+// EcosystemRelease is a distro release: ID spelled as the release parameters take it, and
+// Distro the canonical value of a purl's distro= qualifier for it (redhat-8, ubuntu-22.04),
+// absent on a rolling release, whose purls carry no qualifier.
 type EcosystemRelease struct {
-	ID string `json:"id"`
+	ID     string `json:"id"`
+	Distro string `json:"distro,omitempty"`
 }
 
 // PackageIntelMeta is the plain _meta of the catalog routes.

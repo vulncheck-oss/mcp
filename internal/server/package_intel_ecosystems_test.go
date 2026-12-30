@@ -104,7 +104,7 @@ func TestPackageIntelGetEcosystem(t *testing.T) {
 	t.Run("resolves an alias and passes the row through", func(t *testing.T) {
 		var got string
 		row := ecosystem("redhat", true, "2026-12-11T00:00:00Z")
-		row.Releases = []client.EcosystemRelease{{ID: "8"}, {ID: "9"}}
+		row.Releases = []client.EcosystemRelease{{ID: "8", Distro: "redhat-8"}, {ID: "9", Distro: "redhat-9"}}
 		row.Features["future_lookup"] = true
 		mock := &mockClient{
 			packageIntelGetEcosystemFn: func(_ context.Context, eco string) (*client.EcosystemResult, error) {
@@ -122,6 +122,8 @@ func TestPackageIntelGetEcosystem(t *testing.T) {
 		assert.Equal(t, "redhat", data["id"])
 		assert.Equal(t, true, data["entitled"])
 		assert.Contains(t, data["features"], "future_lookup", "a lookup the API adds later reaches the caller")
+		assert.Equal(t, []any{map[string]any{"id": "8", "distro": "redhat-8"}, map[string]any{"id": "9", "distro": "redhat-9"}}, data["releases"],
+			"releases reach the caller with their distro= spelling")
 		assert.NotContains(t, out, "notes")
 	})
 

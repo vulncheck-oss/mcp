@@ -108,7 +108,7 @@ func TestPackageIntelPathParamsRequired(t *testing.T) {
 const ecosystemRow = `{"id": "debian", "kind": "os", "purl_types": ["deb"],
   "features": {"package_lookup": true, "reverse_lookup": true, "browse": true},
   "entitled": false, "entitlements": ["freexian-elts"], "last_published": "2026-12-11T00:00:00Z",
-  "package_count": 40000, "releases": [{"id": "11"}, {"id": "12"}]}`
+  "package_count": 40000, "releases": [{"id": "11", "distro": "debian-11"}, {"id": "12", "distro": "debian-12"}]}`
 
 func TestPackageIntelListEcosystems(t *testing.T) {
 	tests := []struct {
@@ -133,7 +133,7 @@ func TestPackageIntelListEcosystems(t *testing.T) {
 			assert.Equal(t, "debian", eco.ID)
 			assert.False(t, eco.Entitled)
 			assert.Equal(t, map[string]bool{"package_lookup": true, "reverse_lookup": true, "browse": true}, eco.Features)
-			assert.Equal(t, []EcosystemRelease{{ID: "11"}, {ID: "12"}}, eco.Releases)
+			assert.Equal(t, []EcosystemRelease{{ID: "11", Distro: "debian-11"}, {ID: "12", Distro: "debian-12"}}, eco.Releases)
 		})
 	}
 }
@@ -147,6 +147,8 @@ func TestPackageIntelGetEcosystem(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "debian", res.Data.ID)
 	assert.Equal(t, 40000, res.Data.PackageCount)
+	assert.Equal(t, []EcosystemRelease{{ID: "11", Distro: "debian-11"}, {ID: "12", Distro: "debian-12"}}, res.Data.Releases,
+		"releases carry the distro= spelling the API serves")
 }
 
 func TestPackageIntelGetEcosystem_Unsupported(t *testing.T) {
